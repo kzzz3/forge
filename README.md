@@ -30,7 +30,7 @@ flowchart TB
   end
 
   subgraph Plugins["Plugin Sandbox (forge-plugin:// / http://forge-plugin.localhost)"]
-    UIPlugin["UI Plugins (devkit, framebox, envdoctor, portradar)"]
+    UIPlugin["UI Plugin (devkit)"]
     SvcPlugin["STT Studio Control UI (stt)"]
   end
 
@@ -65,11 +65,8 @@ flowchart TB
 
 | ID | Name / 名称 | Type | Default | Description / 功能简介 |
 | --- | --- | --- | --- | --- |
-| `stt` | STT Studio / 离线语音 | `service` | **Enabled** | CapsWriter-Offline supervisor & forkable enhancement suite: single-entry lifecycle, live dictation bridge, per-window auto-switch rules (`forge_hooks.py`), starter tech hotwords, `.bak`-safe hotword editor, and redacted LLM roles. |
-| `devkit` | DevKit / 离线瑞士军刀 | `ui` | Enabled | Offline JSON, LCS Diff, Regex, Cron next-8 predictor, Timestamp, UTF-8 Base64/JWT/SHA-256, and EOL/encoding converter. |
-| `framebox` | FrameBox / 裸帧检视 | `ui` | Enabled | RAW/NV12/NV21/I420/YUYV/UYVY/RGB/BGR/RGBA/Gray8 frame viewer, 9×9 magnifier, histogram, dual-frame PSNR/SSIM diff, and Float16/BF16/INT8 quant inspector. |
-| `envdoctor` | EnvDoctor / 环境体检 | `ui` | Enabled | Inspect 9 runtimes, `git`, `gh`, probe HTTP proxies, and scan/fix `.bat`/`.ps1`/`.sh` CRLF/LF/BOM hazards. |
-| `portradar` | PortRadar / 端口雷达 | `ui` | Enabled | Live listening ports table with filtering, auto-refresh, and safe inline-confirmed process kill. |
+| `stt` | STT Studio / 离线语音 | `service` | **Enabled** | Two-in-one unified CapsWriter-Offline engine (`unified_stt.py`, Windows & macOS) with zero WebSocket/UDP/LAN/duplicate tray, `pywin32` active-window auto-Enter & paste rules, `forge_hooks.py` live dictation bridge, starter tech hotwords, `.bak`-safe hotword editor, and redacted LLM roles. |
+| `devkit` | DevKit / 离线瑞士军刀 | `ui` | **Enabled** | Offline JSON, LCS Diff, Regex, Cron next-8 predictor, Timestamp, UTF-8 Base64/JWT/SHA-256, and EOL/encoding converter. |
 
 ---
 

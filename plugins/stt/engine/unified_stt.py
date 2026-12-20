@@ -239,6 +239,24 @@ def _attach_shared_runtime_libs(weights_dir: str) -> None:
     cstr = str(candidate)
     if cstr not in sys.path:
         sys.path.append(cstr)
+    # Include pywin32 sub-paths normally registered via pywin32.pth (restores win32gui/win32process/window detection)
+    if sys.platform == "win32":
+        for sub in ("win32", os.path.join("win32", "lib"), "Pythonwin"):
+            sub_dir = candidate / sub
+            if sub_dir.is_dir():
+                sstr = str(sub_dir)
+                if sstr not in sys.path:
+                    sys.path.append(sstr)
+        sys32_dir = candidate / "pywin32_system32"
+        if sys32_dir.is_dir():
+            s32 = str(sys32_dir)
+            if s32 not in os.environ.get("PATH", ""):
+                os.environ["PATH"] = s32 + os.pathsep + os.environ.get("PATH", "")
+            if hasattr(os, "add_dll_directory"):
+                try:
+                    os.add_dll_directory(s32)
+                except OSError:
+                    pass
 
 
 def _run_worker_process(

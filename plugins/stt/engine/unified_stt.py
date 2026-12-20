@@ -149,7 +149,16 @@ def _patch_model_paths(weights_dir: str) -> None:
             pass
 
     # Rebuild string paths inside model arg classes that captured ModelPaths at import time
-    for cls_name in ("ParaformerArgs", "SenseVoiceArgs", "FunASRNanoArgs", "Qwen3ASRArgs", "ForceAlignerArgs"):
+    for cls_name in (
+        "ParaformerArgs",
+        "SenseVoiceArgs",
+        "FunASRNanoArgs",
+        "FunASRNanoGGUFArgs",
+        "Qwen3ASRArgs",
+        "Qwen3ASRGGUFArgs",
+        "ForceAlignerArgs",
+        "ForceAlignerGGUFArgs",
+    ):
         cls = getattr(config_server, cls_name, None)
         if cls is None:
             continue
@@ -158,11 +167,50 @@ def _patch_model_paths(weights_dir: str) -> None:
                 continue
             try:
                 cur = getattr(cls, attr)
-                if isinstance(cur, str) and cur.replace("\\", "/").startswith("models/"):
-                    rel = cur.replace("\\", "/")[len("models/"):]
-                    setattr(cls, attr, (wpath / rel).as_posix())
+                if isinstance(cur, str):
+                    norm = cur.replace("\\", "/")
+                    if norm.startswith("models/"):
+                        rel = norm[len("models/"):]
+                        setattr(cls, attr, (wpath / rel).as_posix())
+                    elif norm == "models":
+                        setattr(cls, attr, wpath.as_posix())
             except Exception:
                 pass
+
+
+def _ensure_llama_bin_link(src_dir: Path, weights_dir: str) -> None:
+    """Link shared llama.cpp native DLL/dylib dir without copying ~95 MB binaries."""
+    if not weights_dir:
+        return
+    orig_bin = Path(weights_dir).expanduser().resolve().parent / "core" / "server" / "engines" / "llama" / "bin"
+    if not orig_bin.is_dir():
+        return
+    for target in (
+        src_dir / "core" / "server" / "engines" / "llama" / "bin",
+        src_dir / "core" / "server" / "engines" / "qwen_asr_gguf" / "inference" / "bin",
+    ):
+        if target.exists():
+            # Replace stub directory lacking native ggml/llama libraries (e.g. only .txt readme left behind)
+            has_native = any(
+                p.suffix.lower() in (".dll", ".dylib", ".so") for p in target.iterdir()
+            ) if target.is_dir() else True
+            if target.is_dir() and not has_native:
+                import shutil
+                try:
+                    shutil.rmtree(target)
+                except OSError:
+                    continue
+            else:
+                continue
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if sys.platform == "win32":
+                import _winapi
+                _winapi.CreateJunction(str(orig_bin), str(target))
+            else:
+                os.symlink(str(orig_bin), str(target))
+        except Exception as exc:
+            print(f"[unified_stt] Note: could not link llama bin {target}: {exc}", file=sys.stderr, flush=True)
 
 
 def _attach_shared_runtime_libs(weights_dir: str) -> None:
@@ -181,6 +229,12 @@ def _attach_shared_runtime_libs(weights_dir: str) -> None:
     expected_dll = f"python{sys.version_info.major}{sys.version_info.minor}.dll"
     py_dlls = list(candidate.glob("python3*.dll"))
     if py_dlls and not any(p.name.lower() == expected_dll.lower() for p in py_dlls):
+        print(
+            f"[unified_stt] ABI mismatch: running Python {sys.version_info.major}.{sys.version_info.minor}, "
+            f"but {candidate} contains {[p.name for p in py_dlls]}. Set FORGE_STT_PYTHON to matching Python.",
+            file=sys.stderr,
+            flush=True,
+        )
         return
     cstr = str(candidate)
     if cstr not in sys.path:
@@ -200,7 +254,22 @@ def _run_worker_process(
         sys.path.insert(0, src_dir)
 
     _attach_shared_runtime_libs(weights_dir)
+    _ensure_llama_bin_link(Path(src_dir), weights_dir)
     _install_pruned_shims(Path(src_dir))
+
+    # Align stale qwen_asr_gguf/inference/llama.py ctypes struct ABI with engines/llama/llama.py
+    llama_shared_py = Path(src_dir) / "core" / "server" / "engines" / "llama" / "llama.py"
+    qwen_llama_py = Path(src_dir) / "core" / "server" / "engines" / "qwen_asr_gguf" / "inference" / "llama.py"
+    if llama_shared_py.is_file() and qwen_llama_py.is_file():
+        try:
+            shared_txt = llama_shared_py.read_text(encoding="utf-8", errors="ignore")
+            qwen_txt = qwen_llama_py.read_text(encoding="utf-8", errors="ignore")
+            if "ctx_type" in shared_txt and "ctx_type" not in qwen_txt:
+                import importlib
+                shared_llama = importlib.import_module("core.server.engines.llama.llama")
+                sys.modules["core.server.engines.qwen_asr_gguf.inference.llama"] = shared_llama
+        except Exception as exc:
+            print(f"[unified_stt] Note: could not alias shared llama binding: {exc}", file=sys.stderr, flush=True)
     import config_server
 
     config_server.ServerConfig.enable_tray = False
@@ -500,6 +569,8 @@ def main() -> int:
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, _handle_signal)
 
+    # Clear CLI args so CapsWriterClient.start() enters MicRunner (not FileRunner on --src/--weights-dir)
+    sys.argv = [sys.argv[0]]
     try:
         client.start()
     finally:

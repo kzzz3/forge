@@ -792,13 +792,30 @@ class CapsWriterSupervisor:
         cur_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
         if cur_ver == target_ver:
             return py
-        # Check PATH for python3.X (macOS/Linux/pyenv) and sibling Conda envs (e.g. Miniconda/envs/3.13)
+        # Check PATH for python3.X (macOS/Linux/pyenv) and sibling Conda envs (resolving past venv shims via _base_executable/base_prefix)
         which_py = shutil.which(f"python{target_ver}")
         if which_py:
             return which_py
-        exe_path = Path(py).resolve()
-        for parent in (exe_path.parent, exe_path.parent.parent):
-            cand = parent / "envs" / target_ver / ("python.exe" if IS_WINDOWS else "bin/python")
+        base_roots: List[Path] = []
+        for raw_exe in (getattr(sys, "_base_executable", ""), py):
+            if raw_exe:
+                p = Path(raw_exe).resolve()
+                base_roots.extend([p.parent, p.parent.parent])
+        for raw_prefix in (getattr(sys, "base_prefix", ""), getattr(sys, "prefix", "")):
+            if raw_prefix:
+                p = Path(raw_prefix).resolve()
+                base_roots.extend([p, p.parent])
+        conda_exe = os.environ.get("CONDA_EXE", "") or (shutil.which("conda") or "")
+        if conda_exe:
+            cp = Path(conda_exe).resolve()
+            base_roots.extend([cp.parent, cp.parent.parent])
+        seen: Set[str] = set()
+        for root in base_roots:
+            key = str(root).lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            cand = root / "envs" / target_ver / ("python.exe" if IS_WINDOWS else "bin/python")
             if cand.is_file():
                 return str(cand)
         return py

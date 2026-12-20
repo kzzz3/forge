@@ -781,13 +781,14 @@ class CapsWriterSupervisor:
         internal = weights_dir.parent / "internal"
         if not internal.is_dir():
             return py
-        dlls = sorted(internal.glob("python3*.dll"))
-        if not dlls:
+        target_ver = None
+        for dll in sorted(internal.glob("python3*.dll")):
+            m = re.match(r"python(3)(\d+)\.dll", dll.name.lower())
+            if m:
+                target_ver = f"{m.group(1)}.{m.group(2)}"
+                break
+        if not target_ver:
             return py
-        m = re.match(r"python(3)(\d+)\.dll", dlls[0].name.lower())
-        if not m:
-            return py
-        target_ver = f"{m.group(1)}.{m.group(2)}"
         cur_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
         if cur_ver == target_ver:
             return py

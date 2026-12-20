@@ -443,6 +443,49 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .history-diff {
+      margin-bottom: 6px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(85, 214, 190, 0.22);
+      background: rgba(85, 214, 190, 0.05);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--ink-dim);
+      word-break: break-word;
+    }
+    .history-diff .raw { color: var(--ink-muted); text-decoration: line-through; }
+    .history-diff .arrow { color: var(--amber); margin: 0 6px; font-family: var(--font-mono); }
+    .history-diff .final { color: var(--ink); }
+    .chip.live { border-color: rgba(85, 214, 190, 0.48); color: var(--cyan); background: rgba(85, 214, 190, 0.14); font-weight: 600; }
+    .chip.rule { border-color: rgba(154, 200, 245, 0.36); color: var(--ice); background: rgba(154, 200, 245, 0.10); }
+    .tester-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hair);
+      background: rgba(7, 9, 13, 0.42);
+    }
+    @media (max-width: 760px) { .tester-bar { grid-template-columns: 1fr; } }
+    .tester-result {
+      margin-top: 8px;
+      grid-column: 1 / -1;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid var(--border-hair);
+      background: rgba(7, 9, 13, 0.65);
+      color: var(--ink-dim);
+      display: none;
+    }
+    .tester-result.open { display: block; }
+    .tester-result.matched { border-color: rgba(85, 214, 190, 0.4); background: rgba(85, 214, 190, 0.08); color: var(--cyan); }
+    .tester-result.miss { border-color: rgba(232, 168, 73, 0.32); background: rgba(232, 168, 73, 0.06); color: var(--amber); }
 
     /* Hotwords quick add bar */
     .quick-bar {
@@ -640,7 +683,7 @@
             <span>STT STUDIO</span>
             <span style="color: var(--ink-muted); font-weight: 400;">// 离线语音</span>
           </div>
-          <div class="brand-sub">CapsWriter-Offline · Non-Destructive Supervisor · 127.0.0.1:16018</div>
+          <div class="brand-sub">Unified Local STT · Windows &amp; macOS · Single-Machine Loopback</div>
         </div>
       </div>
       <div class="top-meta">
@@ -689,6 +732,7 @@
             <div class="hero-title">
               <span id="heroHeading">Engine Status</span>
               <span id="forkBadge" class="pill ice" style="display:none;">FORKED</span>
+              <span id="hooksBadge" class="pill">FORGE HOOKS: N/A</span>
             </div>
             <div id="heroDesc" class="hero-desc">Checking CapsWriter-Offline runtime and existing processes…</div>
           </div>
@@ -696,27 +740,24 @@
             <button id="btnStart" class="btn primary">▶ Start 启动</button>
             <button id="btnRestart" class="btn">↻ Restart 重启</button>
             <button id="btnStop" class="btn danger">■ Stop 停止</button>
+            <button id="btnApplyHooks" class="btn cyan" disabled title="Only available for forked engine source (plugins/stt/engine/src)">注入增强 Apply Hooks</button>
             <button id="btnOpenDir" class="btn">Open Dir 目录</button>
           </div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-2" style="margin-bottom:14px;">
           <div class="card">
             <div class="card-label">
-              <span>Server 服务端</span>
-              <span id="serverLedWrap" class="pill"><span class="led"></span>IDLE</span>
+              <span>Unified Engine / 本地一体引擎</span>
+              <span id="engineLedWrap" class="pill"><span class="led"></span>STOPPED</span>
             </div>
-            <div id="serverRam" class="metric-val">-- MB</div>
-            <div id="serverMeta" class="metric-sub">PIDs: -- · Port: 6016</div>
-          </div>
-
-          <div class="card">
-            <div class="card-label">
-              <span>Client 客户端</span>
-              <span id="clientLedWrap" class="pill"><span class="led"></span>IDLE</span>
+            <div id="engineRam" class="metric-val">-- MB</div>
+            <div id="engineMeta" class="metric-sub">PIDs: -- · Single-machine loopback</div>
+            <div class="chip-row">
+              <span id="workerAsrChip" class="chip">ASR Worker: idle</span>
+              <span id="workerCapChip" class="chip">Capture: idle</span>
+              <span id="unifiedModeChip" class="chip">Legacy 2-proc</span>
             </div>
-            <div id="clientRam" class="metric-val">-- MB</div>
-            <div id="clientMeta" class="metric-sub">PIDs: -- · Hotkey ready</div>
           </div>
 
           <div class="card">
@@ -737,9 +778,11 @@
               <div class="kv-key">Engine Dir</div><div id="kvEngineDir" class="kv-val">--</div>
               <div class="kv-key">Weights Dir</div><div id="kvWeightsDir" class="kv-val">--</div>
               <div class="kv-key">Lifecycle Mode</div><div id="kvMode" class="kv-val">--</div>
+              <div class="kv-key">Target Scope</div><div id="kvScope" class="kv-val">Windows &amp; macOS (single-machine)</div>
               <div class="kv-key">Hide Console</div><div id="kvHideConsole" class="kv-val">--</div>
-              <div class="kv-key">LAN Access Flag</div><div id="kvLanAccess" class="kv-val">--</div>
               <div class="kv-key">Window Rules</div><div id="kvWindowRules" class="kv-val">--</div>
+              <div class="kv-key">Forge Hooks</div><div id="kvHooksStatus" class="kv-val">--</div>
+              <div class="kv-key">Live Events</div><div id="kvLiveEvents" class="kv-val">0</div>
               <div class="kv-key">Supervisor PID</div><div id="kvSupPid" class="kv-val">--</div>
             </div>
           </div>
@@ -771,10 +814,9 @@
 
         <div id="forkHintBanner" class="banner">
           <div>
-            <strong style="color:var(--amber);">Fork Hint / 源码定制建议:</strong>
-            To customize CapsWriter-Offline (e.g. per-window rules hook) without copying 2 GB weights, run
-            <code>./scripts/fork-capswriter.ps1</code> (Windows) or <code>./scripts/fork-capswriter.sh</code> (macOS/Linux).
-            Models, <code>YYYY/</code> logs, <code>internal/</code>, and API keys are automatically excluded and redacted.
+            <strong style="color:var(--amber);">Fork &amp; Prune Hint / 源码定制建议:</strong>
+            To build a clean single-machine fork (auto-pruning <code>export/</code>, <code>udp_*.py</code>, <code>docs/</code>, <code>.ipynb</code>, duplicate tray &amp; Linux helpers) without copying 2 GB weights, run
+            <code>./scripts/fork-capswriter.ps1</code> (Windows) or <code>./scripts/fork-capswriter.sh</code> (macOS).
           </div>
         </div>
       </section>
@@ -813,6 +855,7 @@
             <span id="dirtyBadge" class="pill amber" style="display:none;">UNSAVED</span>
           </div>
           <div class="toolbar-group">
+            <button id="hwImportStarterBtn" class="btn sm cyan" title="Merge curated generic dev technical terms into hot-rule.txt with automatic backup">导入技术热词包 Import Starter</button>
             <button id="hwRevertBtn" class="btn sm" disabled>Revert 还原</button>
             <button id="hwSaveBtn" class="btn sm primary">Save 保存 (Ctrl+S)</button>
           </div>
@@ -857,6 +900,12 @@
               <button id="addRuleBtn" class="btn sm">+ Add Rule 新增</button>
               <button id="saveRulesBtn" class="btn sm primary">Save Rules 保存规则</button>
             </div>
+          </div>
+          <div class="tester-bar">
+            <input id="testProcInput" class="input mono" placeholder="Test process_name (e.g. Code.exe, WeChat.exe)" />
+            <input id="testTitleInput" class="input mono" placeholder="Test window title (optional, e.g. app.py - VS Code)" />
+            <button id="testRuleBtn" class="btn cyan sm">Test Match 测试匹配</button>
+            <div id="testRuleResult" class="tester-result"></div>
           </div>
           <div id="rulesContainer"></div>
         </div>
@@ -1120,10 +1169,10 @@
           MISSING: "Engine Not Found / 未找到 CapsWriter-Offline",
         };
         const heroDescs = {
-          ADOPTED: "Supervisor detected already-running CapsWriter-Offline processes and adopted them safely without spawning duplicates.",
-          MANAGED: "Both Server and Client are supervised cleanly by FORGE with hidden consoles and graceful shutdown.",
-          MIXED: "One process was adopted externally and one is managed by FORGE.",
-          STOPPED: st.engine_found ? "Ready to start Server & Client with a single click." : "Set engine_dir in plugin settings or fork source into plugins/stt/engine/src.",
+          ADOPTED: "Adopted the running local CapsWriter-Offline instance safely without spawning duplicates.",
+          MANAGED: "Local STT engine is supervised cleanly by FORGE with hidden consoles and graceful shutdown.",
+          MIXED: "Mixed worker state: one worker subprocess is adopted and one is managed by FORGE.",
+          STOPPED: st.engine_found ? "Ready to launch the local STT engine with a single click." : "Set engine_dir in plugin settings or fork source into plugins/stt/engine/src.",
           MISSING: "Auto-detection checked default paths. Configure engine_dir in FORGE plugin settings.",
         };
         $("heroHeading").textContent = heroTitles[mode] || mode;
@@ -1131,18 +1180,58 @@
         $("forkBadge").style.display = st.is_forked ? "inline-flex" : "none";
         $("forkHintBanner").style.display = st.is_forked ? "none" : "flex";
 
+        const hooksStatus = String(st.hooks_status || "n/a").toLowerCase();
+        const hooksBadge = $("hooksBadge");
+        const hooksMap = {
+          installed: { cls: "pill cyan", text: "FORGE HOOKS: INSTALLED" },
+          not_installed: { cls: "pill amber", text: "FORGE HOOKS: NOT INSTALLED" },
+          partial: { cls: "pill coral", text: "FORGE HOOKS: PARTIAL" },
+          "n/a": { cls: "pill", text: "FORGE HOOKS: N/A" },
+        };
+        const hm = hooksMap[hooksStatus] || hooksMap["n/a"];
+        hooksBadge.className = hm.cls;
+        hooksBadge.textContent = hm.text;
+
+        const btnHooks = $("btnApplyHooks");
+        btnHooks.disabled = !st.is_forked;
+        btnHooks.textContent = hooksStatus === "installed" ? "↻ 更新增强 Hooks" : "注入增强 Apply Hooks";
+        btnHooks.title = st.is_forked
+          ? "Inject idempotent FORGE_HOOKS into forked engine/src"
+          : "Disabled for external adopted installs — fork source first to apply hooks safely";
+
         const srv = st.server || {};
         const cli = st.client || {};
+        const uni = st.unified || {
+          running: Boolean(srv.running || cli.running),
+          pids: [].concat(srv.pids || [], cli.pids || []),
+          total_memory_mb: Number(srv.memory_mb || 0) + Number(cli.memory_mb || 0),
+          source: mode.toLowerCase(),
+          asr_worker: srv,
+          capture_worker: cli,
+          unified_entry_available: false,
+        };
         const mi = st.model_info || {};
         const hc = st.hotword_counts || {};
 
-        renderRolePill($("serverLedWrap"), srv);
-        $("serverRam").textContent = srv.running ? (Number(srv.memory_mb || 0).toFixed(1) + " MB") : "-- MB";
-        $("serverMeta").textContent = "PIDs: " + (srv.pids && srv.pids.length ? srv.pids.join(", ") : "--") + " · Port: " + (mi.server_port || 6016);
+        renderRolePill($("engineLedWrap"), { running: uni.running, source: uni.source });
+        $("engineRam").textContent = uni.running ? (Number(uni.total_memory_mb || 0).toFixed(1) + " MB") : "-- MB";
+        $("engineMeta").textContent = "PIDs: " + (uni.pids && uni.pids.length ? uni.pids.join(", ") : "--") + " · Single-machine loopback";
 
-        renderRolePill($("clientLedWrap"), cli);
-        $("clientRam").textContent = cli.running ? (Number(cli.memory_mb || 0).toFixed(1) + " MB") : "-- MB";
-        $("clientMeta").textContent = "PIDs: " + (cli.pids && cli.pids.length ? cli.pids.join(", ") : "--") + " · " + (cli.entrypoint_found ? "Entrypoint OK" : "No entry");
+        const asr = uni.asr_worker || srv;
+        const cap = uni.capture_worker || cli;
+        const asrChip = $("workerAsrChip");
+        asrChip.className = asr.running ? "chip ok" : "chip";
+        asrChip.textContent = asr.running
+          ? ("ASR Worker: " + Number(asr.memory_mb || 0).toFixed(0) + "MB")
+          : "ASR Worker: idle";
+        const capChip = $("workerCapChip");
+        capChip.className = cap.running ? "chip ok" : "chip";
+        capChip.textContent = cap.running
+          ? ("Capture: " + Number(cap.memory_mb || 0).toFixed(0) + "MB")
+          : "Capture: idle";
+        const uniChip = $("unifiedModeChip");
+        uniChip.className = uni.unified_entry_available ? "chip ok" : "chip";
+        uniChip.textContent = uni.unified_entry_available ? "Unified queue ready" : "Adopted 2-proc";
 
         $("modelBadge").textContent = (mi.active_model_type || "unknown").toUpperCase();
         $("modelSize").textContent = mi.total_size_mb ? (Number(mi.total_size_mb).toFixed(1) + " MB") : "0 MB";
@@ -1159,10 +1248,11 @@
 
         $("kvEngineDir").textContent = st.engine_dir || "--";
         $("kvWeightsDir").textContent = mi.models_dir || "--";
-        $("kvMode").textContent = mode + (st.is_forked ? " (forked source)" : " (external)");
-        $("kvHideConsole").textContent = st.hide_console ? "ON (CREATE_NO_WINDOW)" : "OFF";
-        $("kvLanAccess").textContent = st.lan_access ? "ON (server pref)" : "OFF (loopback pref)";
+        $("kvMode").textContent = mode + (st.engine_source_mode ? (" (" + st.engine_source_mode + ")") : (st.is_forked ? " (forked source)" : " (external)"));
+        $("kvHideConsole").textContent = st.hide_console ? "ON (no console window)" : "OFF";
         $("kvWindowRules").textContent = st.window_rules_enabled ? "ENABLED" : "DISABLED";
+        $("kvHooksStatus").textContent = hooksStatus.toUpperCase();
+        $("kvLiveEvents").textContent = String(st.live_events_count || 0);
         $("kvSupPid").textContent = String(st.supervisor_pid || "--");
 
         const hCount = hc["hot.txt"] || 0;
@@ -1261,6 +1351,23 @@
         }
       });
 
+      $("btnApplyHooks").addEventListener("click", async () => {
+        try {
+          $("btnApplyHooks").disabled = true;
+          const res = await api("POST", "/api/engine/apply-patch", {});
+          toast(
+            res.ok
+              ? ("FORGE Hooks " + (res.status || "installed") + (res.changed ? " (updated)" : " (up-to-date)"))
+              : (res.error || "Patch failed"),
+            res.ok ? "cyan" : "coral"
+          );
+          if (res.engine_status) renderStatus(res.engine_status); else await loadStatus();
+        } catch (err) {
+          toast("Apply hooks failed: " + err.message, "coral");
+          await loadStatus();
+        }
+      });
+
       $("btnOpenDir").addEventListener("click", async () => {
         const dir = state.status && state.status.engine_dir;
         if (!dir) return;
@@ -1295,6 +1402,10 @@
         const filtered = q
           ? state.history.filter((it) =>
               (it.text || "").toLowerCase().includes(q) ||
+              (it.raw_text || "").toLowerCase().includes(q) ||
+              (it.final_text || "").toLowerCase().includes(q) ||
+              (it.window_app || "").toLowerCase().includes(q) ||
+              (it.rule_name || "").toLowerCase().includes(q) ||
               (it.timestamp || "").toLowerCase().includes(q) ||
               (it.file || "").toLowerCase().includes(q)
             )
@@ -1306,13 +1417,29 @@
           return;
         }
         $("historyList").innerHTML = filtered.map((it, idx) => {
+          const isLive = it.source === "live";
+          const liveBadge = isLive ? '<span class="chip live"><span class="led on" style="width:5px;height:5px;"></span>LIVE</span>' : "";
+          const appPill = it.window_app ? '<span class="chip">' + esc(it.window_app) + "</span>" : "";
+          const rulePill = it.rule_name ? '<span class="chip rule">' + esc(it.rule_name) + "</span>" : "";
+          const latPill = (isLive && Number(it.latency_ms) > 0) ? '<span class="chip">' + esc(it.latency_ms) + " ms</span>" : "";
+          const rolePill = (isLive && it.llm_role) ? '<span class="chip">' + esc(it.llm_processed ? ("LLM: " + it.llm_role) : ("role: " + it.llm_role)) + "</span>" : "";
           const audio = it.audio_file ? '<span class="chip">audio</span>' : "";
+          const rawStr = (it.raw_text || "").trim();
+          const finalStr = (it.final_text || it.text || "").trim();
+          const diffHtml = (isLive && rawStr && finalStr && rawStr !== finalStr)
+            ? '<div class="history-diff"><span class="raw">' + esc(rawStr) + '</span><span class="arrow">→</span><span class="final">' + esc(finalStr) + "</span></div>"
+            : "";
           return (
             '<div class="history-item">' +
               '<div class="history-head">' +
-                '<div class="history-meta">' +
+                '<div class="history-meta" style="flex-wrap:wrap;">' +
+                  liveBadge +
                   '<span class="history-ts">' + esc(it.timestamp || it.date || "--") + "</span>" +
-                  "<span>" + esc(it.file || "") + "</span>" +
+                  appPill +
+                  rulePill +
+                  rolePill +
+                  latPill +
+                  (!isLive ? ("<span>" + esc(it.file || "") + "</span>") : "") +
                   audio +
                 "</div>" +
                 '<div class="btn-row" style="gap:6px;">' +
@@ -1320,7 +1447,8 @@
                   '<button class="btn sm cyan" data-fix-idx="' + idx + '">纠错加入热词</button>' +
                 "</div>" +
               "</div>" +
-              '<div class="history-text">' + esc(it.text || "") + "</div>" +
+              diffHtml +
+              '<div class="history-text">' + esc(it.text || finalStr || rawStr || "") + "</div>" +
             "</div>"
           );
         }).join("");
@@ -1434,6 +1562,24 @@
 
       $("hwEditor").addEventListener("input", updateHotwordStats);
       $("hwSaveBtn").addEventListener("click", saveHotwords);
+      $("hwImportStarterBtn").addEventListener("click", async () => {
+        try {
+          $("hwImportStarterBtn").disabled = true;
+          const res = await api("POST", "/api/hotwords/import-starter", {});
+          toast(
+            "Starter pack -> hot-rule.txt: +" + (res.added || 0) + " added, " + (res.skipped || 0) + " skipped (" + (res.total || 0) + " total)",
+            (res.added || 0) > 0 ? "cyan" : "amber"
+          );
+          await loadStatus();
+          if (state.hotFile === "hot-rule.txt" || !state.hotDirty) {
+            await loadHotwords("hot-rule.txt");
+          }
+        } catch (err) {
+          toast("Import failed: " + err.message, "coral");
+        } finally {
+          $("hwImportStarterBtn").disabled = false;
+        }
+      });
       $("hwRevertBtn").addEventListener("click", () => {
         $("hwEditor").value = state.hotSavedContent;
         updateHotwordStats();
@@ -1507,11 +1653,16 @@
                 '<div><label class="field-label">Profile & LLM Role</label><div style="display:flex;gap:6px;"><input class="input mono" style="width:44%;" data-field="profile" value="' + esc(r.profile || "default") + '" placeholder="tech" /><input class="input mono" style="width:56%;" data-field="llm_role" value="' + esc(r.llm_role || "default") + '" placeholder="default / none" /></div></div>' +
                 '<div><label class="field-label">Hotword Boost (comma-separated)</label><input class="input mono" style="width:100%;" data-field="hotword_boost" value="' + esc(hb) + '" placeholder="API, Rust, Tauri" /></div>' +
               "</div>" +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;">' +
-                '<input class="input" style="flex:1;" data-field="note" value="' + esc(r.note || "") + '" placeholder="Note / 备注" />' +
-                '<label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-dim);cursor:pointer;white-space:nowrap;">' +
-                  '<input type="checkbox" data-field="auto_enter" ' + (r.auto_enter ? "checked" : "") + " /> Auto-Enter" +
-                "</label>" +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;flex-wrap:wrap;">' +
+                '<input class="input" style="flex:1;min-width:180px;" data-field="note" value="' + esc(r.note || "") + '" placeholder="Note / 备注" />' +
+                '<div style="display:inline-flex;align-items:center;gap:14px;">' +
+                  '<label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-dim);cursor:pointer;white-space:nowrap;">' +
+                    '<input type="checkbox" data-field="strip_fillers" ' + (r.strip_fillers ? "checked" : "") + " /> Strip Fillers 去口头禅" +
+                  "</label>" +
+                  '<label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-dim);cursor:pointer;white-space:nowrap;">' +
+                    '<input type="checkbox" data-field="auto_enter" ' + (r.auto_enter ? "checked" : "") + " /> Auto-Enter" +
+                  "</label>" +
+                "</div>" +
               "</div>" +
             "</div>"
           );
@@ -1543,6 +1694,8 @@
             profile: String(val("profile")).trim() || "default",
             llm_role: String(val("llm_role")).trim() || "default",
             hotword_boost: String(val("hotword_boost")).split(",").map((s) => s.trim()).filter(Boolean),
+            strip_fillers: Boolean(val("strip_fillers")),
+            replacements: Array.isArray(prev.replacements) ? prev.replacements : [],
             auto_enter: Boolean(val("auto_enter")),
             note: String(val("note")).trim(),
           };
@@ -1560,10 +1713,32 @@
           profile: "custom",
           llm_role: "default",
           hotword_boost: [],
+          strip_fillers: false,
+          replacements: [],
           auto_enter: false,
           note: "",
         });
         renderRules();
+      });
+
+      $("testRuleBtn").addEventListener("click", async () => {
+        syncRulesFromDom();
+        const process_name = $("testProcInput").value.trim();
+        const title = $("testTitleInput").value.trim();
+        const box = $("testRuleResult");
+        try {
+          const res = await api("POST", "/api/window-rules/test", {
+            process_name: process_name,
+            title: title,
+            enabled: $("rulesMasterToggle").checked,
+            rules: state.rules,
+          });
+          box.className = "tester-result open " + (res.matched ? "matched" : "miss");
+          box.textContent = res.sample_hint || (res.matched ? "Matched rule" : "No rule matched");
+        } catch (err) {
+          box.className = "tester-result open miss";
+          box.textContent = "Test error: " + err.message;
+        }
       });
 
       $("saveRulesBtn").addEventListener("click", async () => {

@@ -6,11 +6,11 @@
   "version": "1.0.0",
   "type": "service",
   "category": "voice",
-  "description": "Non-destructive CapsWriter-Offline supervisor with single-entry lifecycle, dictation history, hotword backups, redacted LLM roles, and per-window profile rules.",
+  "description": "Unified single-machine CapsWriter-Offline supervisor for Windows & macOS — zero LAN/UDP bloat, auto-adopted live engine, live dictation hooks, hotword backups, redacted LLM roles, and per-window rules.",
   "icon": "mic",
   "accent": "#E8A849",
-  "platforms": ["windows", "macos", "linux"],
-  "default_enabled": false,
+  "platforms": ["windows", "macos"],
+  "default_enabled": true,
   "default_autostart": false,
   "permissions": ["storage", "clipboard", "toast", "service_proxy", "open_path"],
   "entry": "ui/index.html",
@@ -35,16 +35,6 @@
         "${DATA_DIR}",
         "--engine-dir",
         "${SETTING:engine_dir}"
-      ],
-      "linux": [
-        "python3",
-        "engine/supervisor.py",
-        "--port",
-        "16018",
-        "--data-dir",
-        "${DATA_DIR}",
-        "--engine-dir",
-        "${SETTING:engine_dir}"
       ]
     },
     "cwd": ".",
@@ -55,7 +45,6 @@
       "PYTHONIOENCODING": "utf-8",
       "STT_AUTOSTART_ENGINE": "${SETTING:autostart_engine}",
       "STT_HIDE_CONSOLE": "${SETTING:hide_console}",
-      "STT_LAN_ACCESS": "${SETTING:lan_access}",
       "STT_WINDOW_RULES": "${SETTING:window_rules_enabled}"
     }
   },
@@ -72,21 +61,14 @@
       "label": "Auto-launch Engine / 启用时自动启动引擎",
       "type": "toggle",
       "default": true,
-      "description": "Automatically start Server & Client when this plugin is enabled (never duplicates already-running instances)."
+      "description": "Automatically start the local STT engine when this plugin is enabled (never duplicates already-running instances)."
     },
     {
       "key": "hide_console",
       "label": "Hide Console / 隐藏控制台窗口",
       "type": "toggle",
       "default": true,
-      "description": "Launch CapsWriter-Offline processes without console windows on Windows."
-    },
-    {
-      "key": "lan_access",
-      "label": "LAN Access / 允许局域网访问",
-      "type": "toggle",
-      "default": false,
-      "description": "Preference flag for CapsWriter server binding; this supervisor API always remains strictly loopback (127.0.0.1)."
+      "description": "Launch local STT processes without console windows on Windows."
     },
     {
       "key": "window_rules_enabled",

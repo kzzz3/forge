@@ -1,0 +1,39 @@
+# FORGE STT Studio — Starter Developer Technical Hotword Rules
+# Format: wrong phrase = correct term (merged into hot-rule.txt)
+# Pure generic technical terms only — no personal data or secrets.
+
+Cap Writers = CapsWriter
+Web GL = WebGL
+Web GL 2 = WebGL2
+Rust C = rustc
+get hub = GitHub
+pie test = pytest
+type script = TypeScript
+java script = JavaScript
+media soup = Mediasoup
+on n x = ONNX
+co da = CUDA
+L L M = LLM
+A P I = API
+S D P = SDP
+R T C = RTC
+C R L F = CRLF
+J S O N = JSON
+K eight S = K8s
+Tauri v two = Tauri v2
+U I = UI
+S T T = STT
+A S R = ASR
+W S L = WSL
+S S H = SSH
+C L I = CLI
+S D K = SDK
+D O M = DOM
+C S S = CSS
+H T M L = HTML
+H T T P = HTTP
+G R P C = gRPC
+S Q L = SQL
+doc er = Docker
+cube ctl = kubectl
+py thon = Python

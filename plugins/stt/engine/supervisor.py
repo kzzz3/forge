@@ -29,6 +29,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+_ENGINE_SCRIPT_DIR = Path(__file__).resolve().parent
+if str(_ENGINE_SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(_ENGINE_SCRIPT_DIR))
+import apply_patch as forge_patcher
+import forge_hooks
+
 VERSION = "1.0.0"
 PLUGIN_ID = "stt"
 IS_WINDOWS = os.name == "nt"
@@ -36,6 +42,8 @@ IS_MACOS = sys.platform == "darwin"
 
 ALLOWED_HOTWORD_FILES = ("hot.txt", "hot-rule.txt", "hot-server.txt")
 MAX_BACKUPS_PER_FILE = 20
+MAX_LIVE_EVENTS = 100
+MAX_LIVE_HISTORY_LINES = 200
 MODEL_DOWNLOADED_THRESHOLD_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_REQUEST_BYTES = 2 * 1024 * 1024  # 2 MB
 YEAR_DIR_RE = re.compile(r"^\d{4}$")
@@ -100,8 +108,10 @@ DEFAULT_WINDOW_RULES: List[Dict[str, Any]] = [
         "profile": "tech",
         "llm_role": "default",
         "hotword_boost": ["API", "TypeScript", "Rust", "Tauri", "Git", "JSON"],
+        "strip_fillers": True,
+        "replacements": [],
         "auto_enter": False,
-        "note": "Prefer technical terminology and concise engineering phrasing.",
+        "note": "Prefer technical terminology and strip Mandarin fillers in editors.",
     },
     {
         "id": "chat-im",
@@ -110,10 +120,12 @@ DEFAULT_WINDOW_RULES: List[Dict[str, Any]] = [
         "process_match": ["WeChat.exe", "Weixin.exe", "Telegram.exe", "Discord.exe", "Slack.exe", "Telegram"],
         "title_match": "",
         "profile": "casual",
-        "llm_role": "default",
+        "llm_role": "none",
         "hotword_boost": [],
+        "strip_fillers": False,
+        "replacements": [],
         "auto_enter": False,
-        "note": "Casual conversational tone with natural punctuation.",
+        "note": "Skip LLM for fast chat replies with natural phrasing.",
     },
     {
         "id": "terminal-cli",
@@ -124,8 +136,10 @@ DEFAULT_WINDOW_RULES: List[Dict[str, Any]] = [
         "profile": "raw",
         "llm_role": "none",
         "hotword_boost": ["kubectl", "cargo", "python", "git"],
+        "strip_fillers": True,
+        "replacements": [],
         "auto_enter": False,
-        "note": "Raw recognition without LLM rewriting for commands.",
+        "note": "Raw recognition without LLM rewriting, fillers stripped for commands.",
     },
 ]
 
@@ -323,8 +337,8 @@ class CapsWriterSupervisor:
         configured_engine_dir: str,
         autostart_engine: bool,
         hide_console: bool,
-        lan_access: bool,
         window_rules_enabled: bool,
+        port: int = 16018,
     ) -> None:
         self.plugin_dir = plugin_dir.resolve()
         self.data_dir = data_dir.resolve()
@@ -332,15 +346,18 @@ class CapsWriterSupervisor:
         self.backups_dir = self.data_dir / "backups"
         self.logs_dir = self.data_dir / "logs"
         self.window_rules_path = self.data_dir / "window_rules.json"
+        self.live_history_path = self.data_dir / "live_history.jsonl"
+        self.port = int(port)
 
         self.configured_engine_dir = self._clean_setting(configured_engine_dir)
         self.autostart_engine = autostart_engine
         self.hide_console = hide_console
-        self.lan_access = lan_access
         self.window_rules_enabled = window_rules_enabled
 
         self.logger = RingLogger()
         self.lock = threading.Lock()
+        self.live_events: collections.deque = collections.deque(maxlen=MAX_LIVE_EVENTS)
+        self._load_live_events()
         self.supervisor_started_at = time.time()
         self.engine_started_at: Optional[float] = None
         self.stop_event = threading.Event()
@@ -590,7 +607,11 @@ class CapsWriterSupervisor:
                             continue
                         ws = float(item.get("WorkingSetSize") or 0)
                         mem_mb = round(ws / (1024.0 * 1024.0), 1)
-                        if any(k in cmd for k in ("start_server.py", "core_server.py", "core.server.app")):
+                        if "unified_stt.py" in cmd:
+                            found["client"].setdefault(pid, mem_mb)
+                        elif "forge-stt-asr-worker" in cmd:
+                            found["server"].setdefault(pid, mem_mb)
+                        elif any(k in cmd for k in ("start_server.py", "core_server.py", "core.server.app")):
                             found["server"].setdefault(pid, mem_mb)
                         elif any(k in cmd for k in ("start_client.py", "core_client.py", "core.client.app")):
                             found["client"].setdefault(pid, mem_mb)
@@ -624,7 +645,11 @@ class CapsWriterSupervisor:
                 if "supervisor.py" in cmd or "fork-capswriter" in cmd:
                     continue
                 mem_mb = round(rss_kb / 1024.0, 1)
-                if any(k in cmd for k in ("start_server.py", "core_server.py", "core.server.app", "/start_server")):
+                if "unified_stt.py" in cmd:
+                    found["client"][pid] = mem_mb
+                elif "forge-stt-asr-worker" in cmd:
+                    found["server"][pid] = mem_mb
+                elif any(k in cmd for k in ("start_server.py", "core_server.py", "core.server.app", "/start_server")):
                     found["server"][pid] = mem_mb
                 elif any(k in cmd for k in ("start_client.py", "core_client.py", "core.client.app", "/start_client")):
                     found["client"][pid] = mem_mb
@@ -679,10 +704,12 @@ class CapsWriterSupervisor:
 
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
+        env["FORGE_STT_HOOK_URL"] = f"http://127.0.0.1:{self.port}/api/events/dictation"
+        env["FORGE_STT_DATA_DIR"] = str(self.data_dir)
+        env["FORGE_STT_WINDOW_RULES"] = str(self.window_rules_path)
+        env["FORGE_STT_WINDOW_RULES_ENABLED"] = "1" if self.window_rules_enabled else "0"
+        env["FORGE_STT_HIDE_TRAY"] = "1"
         if self.is_forked():
-            env["FORGE_STT_DATA_DIR"] = str(self.data_dir)
-            env["FORGE_STT_WINDOW_RULES"] = str(self.window_rules_path)
-            env["FORGE_STT_WINDOW_RULES_ENABLED"] = "1" if self.window_rules_enabled else "0"
             weights_dir = self._find_weights_dir()
             if weights_dir:
                 env["FORGE_STT_WEIGHTS_DIR"] = str(weights_dir)
@@ -743,6 +770,90 @@ class CapsWriterSupervisor:
             "entrypoint_found": self._resolve_launch_command(role) is not None,
         }
 
+    def _find_unified_python(self, weights_dir: Optional[Path]) -> str:
+        """Prefer a Python interpreter whose major.minor matches shared internal/ python3*.dll."""
+        env_py = os.environ.get("FORGE_STT_PYTHON", "").strip()
+        if env_py and Path(env_py).is_file():
+            return env_py
+        py = sys.executable or ("python" if IS_WINDOWS else "python3")
+        if not weights_dir:
+            return py
+        internal = weights_dir.parent / "internal"
+        if not internal.is_dir():
+            return py
+        dlls = sorted(internal.glob("python3*.dll"))
+        if not dlls:
+            return py
+        m = re.match(r"python(3)(\d+)\.dll", dlls[0].name.lower())
+        if not m:
+            return py
+        target_ver = f"{m.group(1)}.{m.group(2)}"
+        cur_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
+        if cur_ver == target_ver:
+            return py
+        # Check PATH for python3.X (macOS/Linux/pyenv) and sibling Conda envs (e.g. Miniconda/envs/3.13)
+        which_py = shutil.which(f"python{target_ver}")
+        if which_py:
+            return which_py
+        exe_path = Path(py).resolve()
+        for parent in (exe_path.parent, exe_path.parent.parent):
+            cand = parent / "envs" / target_ver / ("python.exe" if IS_WINDOWS else "bin/python")
+            if cand.is_file():
+                return str(cand)
+        return py
+
+    def _spawn_unified(self) -> Tuple[bool, str]:
+        unified_script = self.plugin_dir / "engine" / "unified_stt.py"
+        if not unified_script.is_file() or not self.engine_dir:
+            return False, "unified_stt.py not available"
+        weights_dir = self._find_weights_dir()
+        py = self._find_unified_python(weights_dir)
+        cmd: List[str] = [py, str(unified_script), "--src", str(self.engine_dir)]
+        if weights_dir:
+            cmd.extend(["--weights-dir", str(weights_dir)])
+
+        self.logs_dir.mkdir(parents=True, exist_ok=True)
+        log_path = self.logs_dir / "unified.log"
+        self._close_log_handle("client")
+        log_fh = open(log_path, "ab")
+        self.managed_log_handles["client"] = log_fh
+
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["FORGE_STT_HOOK_URL"] = f"http://127.0.0.1:{self.port}/api/events/dictation"
+        env["FORGE_STT_DATA_DIR"] = str(self.data_dir)
+        env["FORGE_STT_WINDOW_RULES"] = str(self.window_rules_path)
+        env["FORGE_STT_WINDOW_RULES_ENABLED"] = "1" if self.window_rules_enabled else "0"
+        env["FORGE_STT_HIDE_TRAY"] = "1"
+        if weights_dir:
+            env["FORGE_STT_WEIGHTS_DIR"] = str(weights_dir)
+
+        kwargs: Dict[str, Any] = {
+            "cwd": str(self.engine_dir),
+            "env": env,
+            "stdin": subprocess.DEVNULL,
+            "stdout": log_fh,
+            "stderr": subprocess.STDOUT,
+        }
+        if IS_WINDOWS:
+            flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            if self.hide_console:
+                flags |= getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            kwargs["creationflags"] = flags
+        else:
+            kwargs["start_new_session"] = True
+
+        try:
+            proc = subprocess.Popen(cmd, **kwargs)
+        except Exception as exc:
+            self._close_log_handle("client")
+            return False, f"Failed to spawn unified STT engine: {exc}"
+
+        self.managed_procs["client"] = proc
+        self.adopted_pids["client"].discard(proc.pid)
+        self.logger.info("engine", f"Started unified two-in-one STT engine (PID {proc.pid}): {' '.join(cmd)}")
+        return True, f"Started unified STT engine (PID {proc.pid})"
+
     def start_engine(self) -> Dict[str, Any]:
         with self.lock:
             if not self.engine_dir or not self.engine_dir.is_dir():
@@ -753,6 +864,27 @@ class CapsWriterSupervisor:
             scanned = self._scan_system_processes(force=True)
             messages: List[str] = []
             errors: List[str] = []
+
+            server_state = self._role_state("server", scanned)
+            client_state = self._role_state("client", scanned)
+            unified_script = self.plugin_dir / "engine" / "unified_stt.py"
+
+            # Prefer true two-in-one local queue engine when source is forked and nothing else is running
+            if self.is_forked() and unified_script.is_file() and not server_state["running"] and not client_state["running"]:
+                ok, msg = self._spawn_unified()
+                if ok:
+                    messages.append(msg)
+                    self.engine_started_at = time.time()
+                else:
+                    self.logger.error("engine", msg)
+                    errors.append(msg)
+                return {
+                    "ok": len(errors) == 0,
+                    "messages": messages,
+                    "errors": errors,
+                    "error": "; ".join(errors) if errors else None,
+                    "status": self._build_status_unlocked(force_scan=True),
+                }
 
             for idx, role in enumerate(("server", "client")):
                 state = self._role_state(role, scanned)
@@ -953,13 +1085,57 @@ class CapsWriterSupervisor:
                 mode = "mixed"
 
         hotword_counts = {fn: self._count_hotwords_file(fn) for fn in ALLOWED_HOTWORD_FILES}
+        is_forked = self.is_forked()
+        if not self.engine_dir or not self.engine_dir.is_dir():
+            hooks_status = "n/a"
+            engine_source_mode = "missing"
+        elif is_forked:
+            hooks_status = forge_patcher.check_patch_status(self.engine_dir)
+            engine_source_mode = "forked"
+        else:
+            hooks_status = "n/a"
+            engine_source_mode = "managed" if mode == "managed" else "adopted"
+
+        unified_pids = sorted(set(server["pids"]) | set(client["pids"]))
+        unified_mem_mb = round(float(server["memory_mb"]) + float(client["memory_mb"]), 1)
+        unified_running = bool(server["running"] or client["running"])
+        unified_source = (
+            "managed" if mode == "managed"
+            else "adopted" if mode == "adopted"
+            else "mixed" if mode == "mixed"
+            else "stopped"
+        )
+        unified = {
+            "running": unified_running,
+            "pids": unified_pids,
+            "total_memory_mb": unified_mem_mb,
+            "source": unified_source,
+            "asr_worker": {
+                "running": server["running"],
+                "pids": server["pids"],
+                "memory_mb": server["memory_mb"],
+                "source": server["source"],
+            },
+            "capture_worker": {
+                "running": client["running"],
+                "pids": client["pids"],
+                "memory_mb": client["memory_mb"],
+                "source": client["source"],
+            },
+            "unified_entry_available": (self.plugin_dir / "engine" / "unified_stt.py").is_file(),
+        }
+
         uptime_ref = self.engine_started_at if (self.engine_started_at and mode in ("managed", "mixed")) else self.supervisor_started_at
         return {
             "ok": True,
             "engine_found": bool(self.engine_dir and self.engine_dir.is_dir()),
             "engine_dir": str(self.engine_dir) if self.engine_dir else "",
-            "is_forked": self.is_forked(),
+            "is_forked": is_forked,
+            "hooks_status": hooks_status,
+            "live_events_count": len(self.live_events),
+            "engine_source_mode": engine_source_mode,
             "mode": mode,
+            "unified": unified,
             "server": server,
             "client": client,
             "model_info": self._get_model_info(),
@@ -968,7 +1144,6 @@ class CapsWriterSupervisor:
             "supervisor_uptime_s": int(max(0, time.time() - self.supervisor_started_at)),
             "autostart_engine": self.autostart_engine,
             "hide_console": self.hide_console,
-            "lan_access": self.lan_access,
             "window_rules_enabled": self.window_rules_enabled,
             "platform": sys.platform,
             "data_dir": str(self.data_dir),
@@ -976,16 +1151,141 @@ class CapsWriterSupervisor:
             "version": VERSION,
         }
 
+    def apply_engine_patch(self, revert: bool = False, allow_external: bool = False) -> Tuple[int, Dict[str, Any]]:
+        with self.lock:
+            if not self.engine_dir or not self.engine_dir.is_dir():
+                return 404, {"ok": False, "error": "Engine directory not found.", "hooks_status": "n/a"}
+            if not self.is_forked() and not allow_external:
+                return 400, {
+                    "ok": False,
+                    "error": (
+                        "Refusing to patch external un-forked engine directory. "
+                        "Fork into plugins/stt/engine/src first using scripts/fork-capswriter."
+                    ),
+                    "hooks_status": "n/a",
+                }
+            res = forge_patcher.apply_patch(
+                self.engine_dir,
+                revert=revert,
+                allow_external=allow_external,
+            )
+            if res.get("ok"):
+                self.logger.info(
+                    "hooks",
+                    f"{'Reverted' if revert else 'Applied'} FORGE hooks on {self.engine_dir} (status={res.get('status')}, changed={res.get('changed')})",
+                )
+            else:
+                self.logger.error("hooks", f"Hook patch failed: {res.get('error')}")
+            res["hooks_status"] = res.get("status", "n/a")
+            res["engine_status"] = self._build_status_unlocked(force_scan=False)
+            return (200 if res.get("ok") else 400), res
+
     def get_status(self) -> Dict[str, Any]:
         with self.lock:
             return self._build_status_unlocked(force_scan=False)
 
-    # ── History ──────────────────────────────────────────────────────────
+    # ── Live Dictation Events & History ──────────────────────────────────
+
+    def _load_live_events(self) -> None:
+        if not self.live_history_path.is_file():
+            return
+        try:
+            raw = read_text_safe(self.live_history_path)
+            lines = [ln for ln in raw.splitlines() if ln.strip()]
+            for ln in lines[-MAX_LIVE_EVENTS:]:
+                try:
+                    item = json.loads(ln)
+                    if isinstance(item, dict):
+                        item["source"] = "live"
+                        self.live_events.append(item)
+                except Exception:
+                    continue
+        except OSError:
+            pass
+
+    def _persist_live_event(self, event: Dict[str, Any]) -> None:
+        try:
+            self.live_history_path.parent.mkdir(parents=True, exist_ok=True)
+            serialized = json.dumps(event, ensure_ascii=False)
+            with open(self.live_history_path, "a", encoding="utf-8", newline="\n") as fh:
+                fh.write(serialized + "\n")
+            # Compact softly when line count exceeds MAX_LIVE_HISTORY_LINES
+            raw = self.live_history_path.read_text(encoding="utf-8", errors="ignore")
+            lines = [ln for ln in raw.splitlines() if ln.strip()]
+            if len(lines) > MAX_LIVE_HISTORY_LINES:
+                atomic_write_text(self.live_history_path, "\n".join(lines[-MAX_LIVE_HISTORY_LINES:]) + "\n")
+        except OSError:
+            pass
+
+    def record_dictation_event(self, payload: Any) -> Tuple[int, Dict[str, Any]]:
+        if not isinstance(payload, dict):
+            return 400, {"ok": False, "error": "Expected JSON object payload."}
+        ts = str(payload.get("ts") or payload.get("timestamp") or now_iso()).strip()[:32]
+        date_part = ts[:10] if len(ts) >= 10 else now_iso()[:10]
+        time_part = ts[11:19] if len(ts) >= 19 else ""
+        raw_text = str(payload.get("raw_text") or "")[:4000]
+        final_text = str(payload.get("final_text") or payload.get("text") or raw_text)[:4000]
+        window_app = str(payload.get("window_app") or "").strip()[:120]
+        window_title = str(payload.get("window_title") or "").strip()[:240]
+        hw_raw = payload.get("hotword_matches")
+        hw_list = [str(x).strip()[:120] for x in hw_raw if str(x).strip()][:40] if isinstance(hw_raw, list) else []
+        try:
+            latency_ms = max(0, int(payload.get("latency_ms") or 0))
+        except (TypeError, ValueError):
+            latency_ms = 0
+
+        event: Dict[str, Any] = {
+            "id": f"live-{int(time.time() * 1000)}-{len(self.live_events)}",
+            "source": "live",
+            "date": date_part,
+            "time": time_part,
+            "timestamp": ts,
+            "ts": ts,
+            "window_app": window_app,
+            "window_title": window_title,
+            "raw_text": raw_text,
+            "final_text": final_text,
+            "text": final_text or raw_text,
+            "hotword_matches": hw_list,
+            "llm_role": str(payload.get("llm_role") or "").strip()[:80],
+            "llm_processed": bool(payload.get("llm_processed", False)),
+            "rule_name": str(payload.get("rule_name") or "").strip()[:80],
+            "latency_ms": latency_ms,
+            "file": window_app or "live",
+            "audio_file": "",
+        }
+        with self.lock:
+            self.live_events.append(event)
+            self._persist_live_event(event)
+            live_count = len(self.live_events)
+
+        summary = (event["text"] or "").replace("\n", " ")[:48]
+        self.logger.info("hook", f"Live dictation [{window_app or 'unknown'}] ({latency_ms}ms): {summary}")
+        return 200, {"ok": True, "event": event, "live_events_count": live_count}
 
     def get_history(self, limit: int = 60) -> Dict[str, Any]:
         limit = max(1, min(500, int(limit)))
+        with self.lock:
+            live_items = list(reversed(self.live_events))[:limit]
+
+        items: List[Dict[str, Any]] = list(live_items)
         if not self.engine_dir or not self.engine_dir.is_dir():
-            return {"ok": True, "items": [], "total_files_scanned": 0, "engine_dir": ""}
+            return {
+                "ok": True,
+                "items": items,
+                "live_count": len(live_items),
+                "total_files_scanned": 0,
+                "engine_dir": "",
+            }
+
+        if len(items) >= limit:
+            return {
+                "ok": True,
+                "items": items[:limit],
+                "live_count": len(live_items),
+                "total_files_scanned": 0,
+                "engine_dir": str(self.engine_dir),
+            }
 
         # Collect candidate YYYY/MM/*.md|*.txt files newest first
         history_files: List[Tuple[str, Path]] = []
@@ -1022,18 +1322,19 @@ class CapsWriterSupervisor:
         except OSError:
             pass
 
-        items: List[Dict[str, Any]] = []
         scanned = 0
         for date_str, fp in history_files:
             scanned += 1
             parsed = self._parse_history_file(date_str, fp)
             # Within a day file, newest entries appear at the bottom -> reverse
             for entry in reversed(parsed):
+                entry["source"] = "disk"
                 items.append(entry)
                 if len(items) >= limit:
                     return {
                         "ok": True,
                         "items": items,
+                        "live_count": len(live_items),
                         "total_files_scanned": scanned,
                         "engine_dir": str(self.engine_dir),
                     }
@@ -1041,6 +1342,7 @@ class CapsWriterSupervisor:
         return {
             "ok": True,
             "items": items,
+            "live_count": len(live_items),
             "total_files_scanned": scanned,
             "engine_dir": str(self.engine_dir),
         }
@@ -1300,6 +1602,75 @@ class CapsWriterSupervisor:
                 "backups": self._list_backups(fn),
             }
 
+    def import_starter_hotwords(self) -> Tuple[int, Dict[str, Any]]:
+        if not self.engine_dir or not self.engine_dir.is_dir():
+            return 404, {"ok": False, "error": "Engine directory not found."}
+        starter_path = self.plugin_dir / "engine" / "starter_hotwords.txt"
+        if not starter_path.is_file():
+            return 404, {"ok": False, "error": "Starter hotwords pack not found."}
+
+        starter_lines = read_text_safe(starter_path).splitlines()
+        candidates: List[str] = []
+        for raw_ln in starter_lines:
+            s = raw_ln.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            lhs, rhs = s.split("=", 1)
+            lhs_c, rhs_c = lhs.strip(), rhs.strip()
+            if lhs_c and rhs_c:
+                candidates.append(f"{lhs_c} = {rhs_c}")
+
+        fn = "hot-rule.txt"
+        with self.lock:
+            target = self.engine_dir / fn
+            existing = read_text_safe(target) if target.is_file() else ""
+            existing_lines = existing.splitlines()
+            seen_full: Set[str] = set()
+            seen_lhs: Set[str] = set()
+            for ln in existing_lines:
+                s = ln.strip()
+                if not s or s.startswith("#"):
+                    continue
+                seen_full.add(re.sub(r"\s+", " ", s).lower())
+                if "=" in s:
+                    seen_lhs.add(s.split("=", 1)[0].strip().lower())
+
+            to_add: List[str] = []
+            skipped = 0
+            for entry in candidates:
+                norm_full = re.sub(r"\s+", " ", entry).lower()
+                norm_lhs = entry.split("=", 1)[0].strip().lower()
+                if norm_full in seen_full or norm_lhs in seen_lhs:
+                    skipped += 1
+                    continue
+                seen_full.add(norm_full)
+                seen_lhs.add(norm_lhs)
+                to_add.append(entry)
+
+            backup_path: Optional[str] = None
+            if to_add:
+                backup_path = self._backup_file(fn, target)
+                sep = "" if (not existing or existing.endswith("\n")) else "\n"
+                updated = f"{existing}{sep}" + "\n".join(to_add) + "\n"
+                atomic_write_text(target, updated)
+                total = sum(1 for x in updated.splitlines() if x.strip() and not x.strip().startswith("#"))
+                self.logger.info(
+                    "hotwords",
+                    f"Imported starter pack into {fn}: added={len(to_add)}, skipped={skipped}, total={total}",
+                )
+            else:
+                total = sum(1 for x in existing_lines if x.strip() and not x.strip().startswith("#"))
+
+            return 200, {
+                "ok": True,
+                "file": fn,
+                "added": len(to_add),
+                "skipped": skipped,
+                "total": total,
+                "backup_path": backup_path,
+                "backups": self._list_backups(fn),
+            }
+
     # ── LLM Roles (strictly redacted) ────────────────────────────────────
 
     def get_llm_roles(self) -> Dict[str, Any]:
@@ -1352,6 +1723,17 @@ class CapsWriterSupervisor:
 
     # ── Window Rules ─────────────────────────────────────────────────────
 
+    @staticmethod
+    def _clone_default_rules() -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        for r in DEFAULT_WINDOW_RULES:
+            item = dict(r)
+            item["process_match"] = list(r.get("process_match", []))
+            item["hotword_boost"] = list(r.get("hotword_boost", []))
+            item["replacements"] = [dict(x) for x in r.get("replacements", [])]
+            out.append(item)
+        return out
+
     def get_window_rules(self) -> Dict[str, Any]:
         if not self.window_rules_path.is_file():
             return {
@@ -1359,7 +1741,7 @@ class CapsWriterSupervisor:
                 "enabled": self.window_rules_enabled,
                 "path": str(self.window_rules_path),
                 "is_default": True,
-                "rules": [dict(r) for r in DEFAULT_WINDOW_RULES],
+                "rules": self._clone_default_rules(),
             }
         try:
             data = json.loads(read_text_safe(self.window_rules_path))
@@ -1386,7 +1768,7 @@ class CapsWriterSupervisor:
             "enabled": self.window_rules_enabled,
             "path": str(self.window_rules_path),
             "is_default": True,
-            "rules": [dict(r) for r in DEFAULT_WINDOW_RULES],
+            "rules": self._clone_default_rules(),
         }
 
     def put_window_rules(self, payload: Any) -> Tuple[int, Dict[str, Any]]:
@@ -1416,6 +1798,16 @@ class CapsWriterSupervisor:
                 hb = [s.strip() for s in hb.split(",") if s.strip()]
             elif not isinstance(hb, list):
                 hb = []
+            raw_repls = item.get("replacements", [])
+            repls: List[Dict[str, str]] = []
+            if isinstance(raw_repls, list):
+                for rep in raw_repls[:60]:
+                    if not isinstance(rep, dict):
+                        continue
+                    w = str(rep.get("wrong") or "").strip()[:120]
+                    r_val = str(rep.get("right") if rep.get("right") is not None else "")[:120]
+                    if w:
+                        repls.append({"wrong": w, "right": r_val})
             cleaned.append({
                 "id": str(item.get("id") or f"rule-{idx + 1}").strip()[:64],
                 "name": str(item.get("name") or f"Rule {idx + 1}").strip()[:80],
@@ -1425,6 +1817,8 @@ class CapsWriterSupervisor:
                 "profile": str(item.get("profile") or "default").strip()[:40],
                 "llm_role": str(item.get("llm_role") or "default").strip()[:80],
                 "hotword_boost": [str(s).strip() for s in hb if str(s).strip()][:60],
+                "strip_fillers": bool(item.get("strip_fillers", False)),
+                "replacements": repls,
                 "auto_enter": bool(item.get("auto_enter", False)),
                 "note": str(item.get("note") or "").strip()[:240],
             })
@@ -1442,6 +1836,53 @@ class CapsWriterSupervisor:
                 "rules": cleaned,
                 "count": len(cleaned),
             }
+
+    def test_window_rule(self, payload: Any) -> Tuple[int, Dict[str, Any]]:
+        if not isinstance(payload, dict):
+            return 400, {"ok": False, "error": "Expected JSON object with process_name/title."}
+        process_name = str(payload.get("process_name") or "").strip()
+        title = str(payload.get("title") or "").strip()
+        app_name = str(payload.get("app_name") or "").strip() or (
+            process_name[:-4] if process_name.lower().endswith(".exe") else process_name
+        )
+        current = self.get_window_rules()
+        enabled = bool(payload.get("enabled")) if "enabled" in payload else bool(current.get("enabled", True))
+        rules = payload.get("rules") if isinstance(payload.get("rules"), list) else current.get("rules", [])
+
+        if not enabled:
+            return 200, {
+                "ok": True,
+                "enabled": False,
+                "matched": False,
+                "rule": None,
+                "sample_hint": "Window rules are globally disabled.",
+            }
+
+        win_info = {"process_name": process_name, "title": title, "app_name": app_name}
+        matched = forge_hooks.match_window_rule(win_info, rules=rules)
+        if matched:
+            role = str(matched.get("llm_role") or "default").strip() or "default"
+            fillers = bool(matched.get("strip_fillers", False))
+            auto_enter = bool(matched.get("auto_enter", False))
+            repl_cnt = len(matched.get("replacements") or [])
+            hint = (
+                f"Matched '{matched.get('name') or matched.get('id')}' -> "
+                f"llm_role={role}, strip_fillers={fillers}, auto_enter={auto_enter}, replacements={repl_cnt}"
+            )
+            return 200, {
+                "ok": True,
+                "enabled": True,
+                "matched": True,
+                "rule": matched,
+                "sample_hint": hint,
+            }
+        return 200, {
+            "ok": True,
+            "enabled": True,
+            "matched": False,
+            "rule": None,
+            "sample_hint": "No enabled rule matched this window (uses default CapsWriter behavior).",
+        }
 
 
 def is_allowed_origin(origin: str) -> bool:
@@ -1562,12 +2003,27 @@ def make_handler(supervisor: CapsWriterSupervisor):
                 include_adopted = bool(data.get("include_adopted", True))
                 res = supervisor.restart_engine(include_adopted=include_adopted)
                 self._send_json(200 if res.get("ok") else 400, res)
+            elif path == "/api/engine/apply-patch":
+                code, res = supervisor.apply_engine_patch(
+                    revert=bool(data.get("revert", False)),
+                    allow_external=bool(data.get("allow_external", False)),
+                )
+                self._send_json(code, res)
+            elif path == "/api/events/dictation":
+                code, res = supervisor.record_dictation_event(data)
+                self._send_json(code, res)
             elif path == "/api/hotwords/quick-fix":
                 code, res = supervisor.quick_fix_hotword(
                     wrong=str(data.get("wrong") or ""),
                     right=str(data.get("right") or ""),
                     filename=str(data.get("file") or ""),
                 )
+                self._send_json(code, res)
+            elif path == "/api/hotwords/import-starter":
+                code, res = supervisor.import_starter_hotwords()
+                self._send_json(code, res)
+            elif path == "/api/window-rules/test":
+                code, res = supervisor.test_window_rule(data)
                 self._send_json(code, res)
             else:
                 self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {path}"})
@@ -1616,7 +2072,6 @@ def main() -> int:
 
     autostart_engine = (not args.no_autostart) and parse_bool_env("STT_AUTOSTART_ENGINE", True)
     hide_console = parse_bool_env("STT_HIDE_CONSOLE", True)
-    lan_access = parse_bool_env("STT_LAN_ACCESS", False)
     window_rules_enabled = parse_bool_env("STT_WINDOW_RULES", True)
 
     supervisor = CapsWriterSupervisor(
@@ -1625,8 +2080,8 @@ def main() -> int:
         configured_engine_dir=args.engine_dir,
         autostart_engine=autostart_engine,
         hide_console=hide_console,
-        lan_access=lan_access,
         window_rules_enabled=window_rules_enabled,
+        port=args.port,
     )
 
     server = ThreadingHTTPServer((bind_host, args.port), make_handler(supervisor))

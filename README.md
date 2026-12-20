@@ -30,13 +30,19 @@ flowchart TB
   end
 
   subgraph Plugins["Plugin Sandbox (forge-plugin:// / http://forge-plugin.localhost)"]
-    UIPlugin["UI Plugins (devkit, framebox, envdoctor, portradar, mnemonview, prism)"]
-    SvcPlugin["Service Plugins (stt control UI)"]
+    UIPlugin["UI Plugins (devkit, framebox, envdoctor, portradar)"]
+    SvcPlugin["STT Studio Control UI (stt)"]
+  end
+
+  subgraph UnifiedSTT["Unified Two-in-One STT (Win & macOS)"]
+    Sup["supervisor.py (127.0.0.1:16018)"]
+    Entry["unified_stt.py (Client + LocalQueueBridge)"]
+    Worker["ASR Worker Subprocess (Qwen3-ASR · zero WS/UDP)"]
   end
 
   subgraph Runtime["Local Runtime & Lifecycle"]
     Proc["OS Process Tree (taskkill /T /F or killpg)"]
-    Proxy["Local Loopback Proxy (service.health_url)"]
+    Proxy["Local Loopback Proxy (no_proxy)"]
     Data["~/.forge/ (config.json, plugins/, data/)"]
   end
 
@@ -47,7 +53,9 @@ flowchart TB
   Bridge -- "event.source + permission check" --> UI
   Core --> Proc
   Core --> Proxy
-  Proxy --> Proc
+  Proxy --> Sup
+  Sup --> Entry
+  Entry -- "multiprocessing.Queue (raw bytes)" --> Worker
   Core <--> Data
 ```
 
@@ -57,13 +65,11 @@ flowchart TB
 
 | ID | Name / 名称 | Type | Default | Description / 功能简介 |
 | --- | --- | --- | --- | --- |
-| `stt` | STT / 语音转写 | `service` | Managed | Local speech-to-text supervisor & engine adapter (bring your own local engine dir; binaries and models are not bundled). |
-| `envdoctor` | EnvDoctor / 环境体检 | `ui` | Enabled | Inspect runtimes, `git`, `gh`, probe HTTP proxies, and scan/fix CRLF/LF script line endings. |
-| `portradar` | PortRadar / 端口雷达 | `ui` | Enabled | List local listening ports and terminate owning processes safely. |
-| `devkit` | DevKit / 离线瑞士军刀 | `ui` | Enabled | Offline JSON, Diff, Regex, Cron, Timestamp, JWT/Base64, and encoding inspector. |
-| `framebox` | FrameBox / 工具画框 | `ui` | Enabled | Lightweight offline utility plugin (see `plugins/framebox/manifest.json` for details). |
-| `mnemonview` | MnemonView / 记忆浏览 | `ui` | Enabled | Read-only inspector for local Mnemon memory stores and markdown notes. |
-| `prism` | PRISM / 折光纪元 | `ui` | **Optional (`false`)** | Standalone zero-dependency interactive optical showcase plugin with zero host permissions (`permissions: []`). |
+| `stt` | STT Studio / 离线语音 | `service` | **Enabled** | CapsWriter-Offline supervisor & forkable enhancement suite: single-entry lifecycle, live dictation bridge, per-window auto-switch rules (`forge_hooks.py`), starter tech hotwords, `.bak`-safe hotword editor, and redacted LLM roles. |
+| `devkit` | DevKit / 离线瑞士军刀 | `ui` | Enabled | Offline JSON, LCS Diff, Regex, Cron next-8 predictor, Timestamp, UTF-8 Base64/JWT/SHA-256, and EOL/encoding converter. |
+| `framebox` | FrameBox / 裸帧检视 | `ui` | Enabled | RAW/NV12/NV21/I420/YUYV/UYVY/RGB/BGR/RGBA/Gray8 frame viewer, 9×9 magnifier, histogram, dual-frame PSNR/SSIM diff, and Float16/BF16/INT8 quant inspector. |
+| `envdoctor` | EnvDoctor / 环境体检 | `ui` | Enabled | Inspect 9 runtimes, `git`, `gh`, probe HTTP proxies, and scan/fix `.bat`/`.ps1`/`.sh` CRLF/LF/BOM hazards. |
+| `portradar` | PortRadar / 端口雷达 | `ui` | Enabled | Live listening ports table with filtering, auto-refresh, and safe inline-confirmed process kill. |
 
 ---
 
@@ -89,10 +95,10 @@ cargo tauri build
 
 ```bash
 # Validate manifest.json v1 schema and entry file
-node scripts/pack-plugin.mjs plugins/prism --validate-only
+node scripts/pack-plugin.mjs plugins/devkit --validate-only
 
 # Pack into dist-plugins/<id>-<version>.forge-plugin.zip
-node scripts/pack-plugin.mjs plugins/prism
+node scripts/pack-plugin.mjs plugins/devkit
 ```
 
 ---

@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>FORGE // 器盒</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Persistent Left Sidebar Rail -->
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+      <div class="brand-lockup" id="brand-home" role="button" tabindex="0" title="返回总控台">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
+            <polygon points="20,2.6 35.1,11.3 35.1,28.7 20,37.4 4.9,28.7 4.9,11.3"
+                     stroke="#F2EFE9" stroke-width="2.75" stroke-linejoin="miter" fill="#0B0E14" />
+            <!-- Isometric modular cube inside hex ring -->
+            <polygon points="20,11.2 28.1,15.9 20,20.6 11.9,15.9" fill="#E8A849" />
+            <polygon points="11.2,17.2 19.3,21.9 19.3,31.0 11.2,26.3" fill="#55D6BE" />
+            <polygon points="20.7,21.9 28.8,17.2 28.8,26.3 20.7,31.0" fill="#F2EFE9" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-row">
+            <span class="brand-wordmark">FORGE</span>
+            <span class="brand-zh">器盒</span>
+          </div>
+          <span class="brand-sub mono" id="brand-version">MICROKERNEL</span>
+        </div>
+      </div>
+
+      <button type="button" class="cmd-trigger" id="btn-open-palette" title="命令面板">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="20" y1="20" x2="16.2" y2="16.2" />
+        </svg>
+        <span class="cmd-trigger-label">快速跳转…</span>
+        <kbd class="kbd mono" id="palette-kbd">Ctrl+K</kbd>
+      </button>
+
+      <nav class="nav-group" aria-label="主机视图">
+        <div class="nav-section-label">工作台 <span class="mono">SHELL</span></div>
+        <button type="button" class="nav-item is-active" data-view="dashboard">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </span>
+          <span class="nav-label">总控台</span>
+          <span class="nav-meta mono">HUB</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="plugins">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2 4 6.5v11L12 22l8-4.5v-11L12 2Z" />
+              <path d="M12 22v-10.5M4 6.5l8 5 8-5" />
+            </svg>
+          </span>
+          <span class="nav-label">插件管理</span>
+          <span class="nav-badge mono" id="nav-plugins-count">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="logs">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+          </span>
+          <span class="nav-label">运行日志</span>
+          <span class="nav-err-dot" id="nav-logs-err-dot" hidden title="存在错误状态插件"></span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+              <circle cx="9" cy="6" r="2.2" fill="var(--bg-rail)" />
+              <circle cx="15" cy="12" r="2.2" fill="var(--bg-rail)" />
+              <circle cx="10" cy="18" r="2.2" fill="var(--bg-rail)" />
+            </svg>
+          </span>
+          <span class="nav-label">设置</span>
+          <span class="nav-meta mono">SYS</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="nav-group nav-group-scroll" aria-label="已启用工具">
+        <div class="nav-section-label">
+          <span>已启用工具</span>
+          <span class="mono" id="nav-enabled-label">ENABLED</span>
+        </div>
+        <div id="sidebar-enabled-list" class="enabled-list"></div>
+      </div>
+
+      <footer class="sidebar-footer">
+        <div class="host-pill" id="host-status-pill">
+          <span class="status-led is-cyan" id="host-led"></span>
+          <span class="host-os mono" id="host-os-label">---</span>
+          <span class="host-sep">·</span>
+          <span class="host-svc mono tabular" id="host-svc-label">0 SVC</span>
+          <span class="preview-chip mono" id="preview-badge" hidden>PREVIEW</span>
+        </div>
+        <div class="footer-hint">
+          <span id="footer-kbd-hint" class="mono">Ctrl+K 命令</span>
+          <span class="mono" id="footer-arch">---</span>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main id="main" class="main-stage">
+      <!-- Dashboard View -->
+      <section id="view-dashboard" class="view is-active" aria-label="总控台">
+        <header class="view-header">
+          <div class="view-heading">
+            <div class="eyebrow mono">MICROKERNEL SWITCHBOARD</div>
+            <h1 class="view-title">总控台 <span class="view-title-en">Dashboard</span></h1>
+          </div>
+          <div class="view-actions">
+            <button type="button" class="btn btn-ghost" id="btn-dash-refresh" title="刷新插件状态">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span>刷新</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-dash-install">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>安装插件</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Instrument Telemetry Strip -->
+        <div class="telemetry-strip" aria-label="运行概要">
+          <div class="telemetry-cell">
+            <div class="telemetry-label">已启用 <span class="mono">ENABLED</span></div>
+            <div class="telemetry-value tabular mono" id="stat-enabled">0<span class="telemetry-sub">/0</span></div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-label">运行服务 <span class="mono">SERVICES</span></div>
+            <div class="telemetry-value tabular mono" id="stat-services">0<span class="telemetry-unit">RUN</span></div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-label">已安装 <span class="mono">INSTALLED</span></div>
+            <div class="telemetry-value tabular mono" id="stat-installed">0<span class="telemetry-unit">PKG</span></div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-label">运行环境 <span class="mono">PLATFORM</span></div>
+            <div class="telemetry-value tabular mono" id="stat-platform">---</div>
+          </div>
+        </div>
+
+        <!-- Toolbar: filter pills + search -->
+        <div class="filter-bar">
+          <div class="pill-group" id="dash-filter-pills" role="tablist" aria-label="插件筛选">
+            <button type="button" class="pill is-active" data-filter="all">全部 <span class="mono">ALL</span></button>
+            <button type="button" class="pill" data-filter="ui">界面工具 <span class="mono">UI</span></button>
+            <button type="button" class="pill" data-filter="service">后台服务 <span class="mono">SVC</span></button>
+            <button type="button" class="pill" data-filter="enabled">已启用</button>
+            <button type="button" class="pill" data-filter="disabled">未启用</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+            </svg>
+            <input type="search" id="dash-search" placeholder="筛选插件名称、ID 或能力…" autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- Modular Switchboard Grid -->
+        <div id="plugin-grid" class="plugin-grid"></div>
+      </section>
+
+      <!-- Plugin Management View -->
+      <section id="view-plugins" class="view" aria-label="插件管理">
+        <header class="view-header">
+          <div class="view-heading">
+            <div class="eyebrow mono">MODULE REGISTRY &amp; LIFECYCLE</div>
+            <h1 class="view-title">插件管理 <span class="view-title-en">Plugins</span></h1>
+          </div>
+          <div class="view-actions">
+            <button type="button" class="btn btn-ghost" id="btn-reg-folder">从文件夹安装</button>
+            <button type="button" class="btn btn-ghost" id="btn-reg-zip">从 .zip 安装</button>
+            <button type="button" class="btn btn-primary" id="btn-reg-install">+ 安装插件</button>
+          </div>
+        </header>
+
+        <div class="panel-card table-shell">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>模块 / ID</th>
+                <th>类型</th>
+                <th>版本</th>
+                <th>来源</th>
+                <th>平台</th>
+                <th>状态</th>
+                <th>启用</th>
+                <th>自启</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="plugins-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Active Plugin Viewport -->
+      <section id="view-plugin" class="view view-plugin-full" aria-label="插件运行视口">
+        <header class="plugin-bar">
+          <div class="plugin-bar-left">
+            <button type="button" class="bar-btn" id="btn-plugin-back" title="返回总控台">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              <span>总控台</span>
+            </button>
+            <span class="bar-divider"></span>
+            <span class="bar-plugin-icon" id="pbar-icon"></span>
+            <div class="bar-plugin-meta">
+              <span class="bar-plugin-name" id="pbar-name">—</span>
+              <span class="bar-plugin-zh" id="pbar-zh"></span>
+            </div>
+            <span class="status-badge" id="pbar-status">
+              <span class="status-led"></span>
+              <span class="mono">IDLE</span>
+            </span>
+            <span class="bar-metrics mono tabular" id="pbar-metrics" hidden></span>
+          </div>
+          <div class="plugin-bar-right">
+            <button type="button" class="bar-btn" id="btn-pbar-restart" title="重启插件或重载页面">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span id="pbar-restart-label">重载</span>
+            </button>
+            <button type="button" class="bar-btn" id="btn-pbar-logs" title="查看插件日志">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+              <span>日志</span>
+            </button>
+            <button type="button" class="bar-btn" id="btn-pbar-settings" title="插件设置">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+              </svg>
+              <span>设置</span>
+            </button>
+            <button type="button" class="bar-btn bar-btn-danger" id="btn-pbar-disable" title="停用插件并释放资源">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                <line x1="12" y1="2" x2="12" y2="12" />
+              </svg>
+              <span>停用</span>
+            </button>
+          </div>
+        </header>
+        <div id="plugin-viewport" class="plugin-viewport">
+          <div id="plugin-loading-bar" class="plugin-loading-bar" hidden></div>
+          <div id="plugin-frames" class="plugin-frames"></div>
+          <div id="plugin-empty-state" class="plugin-fallback" hidden></div>
+        </div>
+      </section>
+
+      <!-- Live Logs View -->
+      <section id="view-logs" class="view view-logs-full" aria-label="运行日志">
+        <header class="view-header">
+          <div class="view-heading">
+            <div class="eyebrow mono">TELEMETRY &amp; PROCESS STREAM</div>
+            <h1 class="view-title">运行日志 <span class="view-title-en">Logs</span></h1>
+          </div>
+          <div class="view-actions">
+            <label class="inline-toggle" title="新日志到来时自动滚动到底部">
+              <input type="checkbox" id="logs-autoscroll" checked />
+              <span class="mini-switch"></span>
+              <span>自动滚动</span>
+            </label>
+            <button type="button" class="btn btn-ghost" id="btn-logs-refresh">刷新</button>
+            <button type="button" class="btn btn-ghost" id="btn-logs-copy">复制全部</button>
+            <button type="button" class="btn btn-ghost btn-coral-hover" id="btn-logs-clear">清空日志</button>
+          </div>
+        </header>
+
+        <div class="logs-toolbar">
+          <div class="pill-group" id="logs-plugin-filters"></div>
+          <div class="pill-group" id="logs-stream-filters">
+            <button type="button" class="pill is-active" data-stream="all">ALL</button>
+            <button type="button" class="pill" data-stream="stdout">STDOUT</button>
+            <button type="button" class="pill" data-stream="stderr">STDERR</button>
+            <button type="button" class="pill" data-stream="host">HOST</button>
+          </div>
+        </div>
+
+        <div class="log-console panel-card" id="log-console" role="log" aria-live="off">
+          <div id="log-lines" class="log-lines mono"></div>
+        </div>
+      </section>
+
+      <!-- Settings View -->
+      <section id="view-settings" class="view" aria-label="设置">
+        <header class="view-header">
+          <div class="view-heading">
+            <div class="eyebrow mono">HOST CONFIGURATION &amp; PATHS</div>
+            <h1 class="view-title">系统设置 <span class="view-title-en">Settings</span></h1>
+          </div>
+          <div class="view-actions">
+            <button type="button" class="btn btn-primary" id="btn-settings-save">保存偏好</button>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <section class="panel-card settings-card">
+            <div class="card-section-head">
+              <h2>网络与代理 <span class="mono">NETWORK</span></h2>
+              <p>供环境体检、下载诊断等获授权插件读取的默认 HTTP/SOCKS 代理地址。</p>
+            </div>
+            <div class="field-row">
+              <label for="cfg-proxy-url">默认代理 URL</label>
+              <input type="text" id="cfg-proxy-url" class="input mono" placeholder="http://127.0.0.1:7897" autocomplete="off" />
+            </div>
+          </section>
+
+          <section class="panel-card settings-card">
+            <div class="card-section-head">
+              <h2>启动与驻留 <span class="mono">STARTUP</span></h2>
+              <p>微内核在后台常驻于系统托盘，停用后台服务插件时会彻底回收整个进程树。</p>
+            </div>
+            <div class="setting-toggle-row">
+              <div>
+                <div class="setting-name">启动时最小化到托盘</div>
+                <div class="setting-desc">开启后启动 FORGE 时不主动弹出主窗口，可从系统托盘随时唤醒。</div>
+              </div>
+              <label class="braun-switch">
+                <input type="checkbox" id="cfg-launch-minimized" />
+                <span class="braun-track"><span class="braun-knob"></span></span>
+              </label>
+            </div>
+            <div class="info-callout">
+              <span class="callout-dot"></span>
+              <span>开机自启动由操作系统登录项驱动（Windows 启动项 / macOS LaunchAgent / Linux XDG Autostart），可在系统托盘菜单或系统设置中管理。</span>
+            </div>
+          </section>
+
+          <section class="panel-card settings-card settings-card-wide">
+            <div class="card-section-head">
+              <h2>运行时目录 <span class="mono">DIRECTORIES</span></h2>
+              <p>所有用户数据与第三方插件隔离存放在 <code>~/.forge/</code>，跨 Windows / macOS / Linux 统一规范。</p>
+            </div>
+            <div class="path-list" id="settings-paths-list"></div>
+          </section>
+
+          <section class="panel-card settings-card settings-card-wide">
+            <div class="card-section-head">
+              <h2>主机运行时 <span class="mono">RUNTIME</span></h2>
+              <p>Tauri v2 零构建微内核外壳 · 离线本地优先 · 沙箱 iframe IPC 隔离。</p>
+            </div>
+            <div class="runtime-row">
+              <div class="runtime-chips" id="settings-runtime-chips"></div>
+              <button type="button" class="btn btn-danger-outline" id="btn-quit-app">退出 FORGE</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Global Drag-and-Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="drop-frame">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12" />
+          <polyline points="7 10 12 15 17 10" />
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+        </svg>
+      </div>
+      <div class="drop-title">松开以安装插件包</div>
+      <div class="drop-sub mono">DROP PLUGIN FOLDER OR .ZIP PACKAGE</div>
+    </div>
+  </div>
+
+  <!-- Overflow Card Menu (Floating Popover) -->
+  <div id="card-menu" class="popover-menu" role="menu" hidden></div>
+
+  <!-- Plugin Settings Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="settings-drawer" class="drawer" aria-label="插件设置" hidden>
+    <header class="drawer-header">
+      <div class="drawer-title-group">
+        <span class="drawer-plugin-icon" id="drawer-icon"></span>
+        <div>
+          <h2 id="drawer-title">插件设置</h2>
+          <div class="drawer-sub mono" id="drawer-sub">—</div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="btn-drawer-close" aria-label="关闭设置">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </header>
+    <div id="drawer-body" class="drawer-body"></div>
+    <footer class="drawer-footer">
+      <button type="button" class="btn btn-ghost" id="btn-drawer-reset">恢复默认</button>
+      <div class="drawer-footer-right">
+        <button type="button" class="btn btn-ghost" id="btn-drawer-cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="btn-drawer-save">保存设置</button>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- Install Plugin Modal -->
+  <div id="modal-install" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-install-title">
+      <header class="modal-header">
+        <div>
+          <div class="eyebrow mono">INSTALL MODULE</div>
+          <h2 id="modal-install-title">安装插件</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-install" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="install-source-grid">
+          <button type="button" class="source-tile" id="btn-pick-folder">
+            <span class="source-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+              </svg>
+            </span>
+            <span class="source-label">从本地文件夹安装</span>
+            <span class="source-hint mono">manifest.json DIR</span>
+          </button>
+          <button type="button" class="source-tile" id="btn-pick-zip">
+            <span class="source-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2 4 6.5v11L12 22l8-4.5v-11L12 2Z" />
+                <path d="M12 11.5V22M4 6.5l8 5 8-5" />
+              </svg>
+            </span>
+            <span class="source-label">从 .zip 安装包导入</span>
+            <span class="source-hint mono">PLUGIN PACKAGE</span>
+          </button>
+        </div>
+        <div class="field-group">
+          <label for="install-path-input">或直接粘贴目录 / .zip 路径</label>
+          <input type="text" id="install-path-input" class="input mono" placeholder="绝对路径，例如 /path/to/my-plugin.zip" autocomplete="off" />
+        </div>
+        <div id="install-error" class="form-error" hidden></div>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-install">取消</button>
+        <button type="button" class="btn btn-primary" id="btn-install-confirm">安装插件</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Uninstall Confirmation Modal -->
+  <div id="modal-uninstall" class="modal-backdrop" hidden>
+    <div class="modal modal-compact" role="dialog" aria-modal="true" aria-labelledby="modal-uninstall-title">
+      <header class="modal-header">
+        <div>
+          <div class="eyebrow mono">UNINSTALL MODULE</div>
+          <h2 id="modal-uninstall-title">卸载插件</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-uninstall" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <p class="uninstall-summary" id="uninstall-summary">确定要卸载此插件吗？</p>
+        <p class="uninstall-note" id="uninstall-source-note" hidden></p>
+        <label class="checkbox-row">
+          <input type="checkbox" id="uninstall-remove-data" />
+          <span>同时删除该插件的用户数据 <code class="mono">(data/)</code></span>
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-uninstall">取消</button>
+        <button type="button" class="btn btn-danger" id="btn-uninstall-confirm">确认卸载</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="modal-palette" class="modal-backdrop palette-backdrop" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+      <div class="palette-input-wrap">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="20" y1="20" x2="16.2" y2="16.2" />
+        </svg>
+        <input type="text" id="palette-input" placeholder="输入插件名、命令或视图…" autocomplete="off" spellcheck="false" />
+        <kbd class="kbd mono">ESC</kbd>
+      </div>
+      <div id="palette-results" class="palette-results" role="listbox"></div>
+      <div class="palette-foot mono">
+        <span>↑↓ 选择</span>
+        <span>↵ 执行</span>
+        <span>ESC 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

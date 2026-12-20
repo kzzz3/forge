@@ -1,0 +1,2278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DevKit · 离线瑞士军刀</title>
+<script src="/__forge_bridge.js"></script>
+<style>
+  :root {
+    --bg-void: #07090D;
+    --bg-rail: #0B0E14;
+    --bg-surface: rgba(15, 19, 27, 0.78);
+    --bg-card: rgba(18, 23, 32, 0.86);
+    --bg-inset: rgba(8, 11, 16, 0.78);
+    --bg-hover: rgba(242, 239, 233, 0.055);
+    --bg-active: rgba(85, 214, 190, 0.12);
+    --border-hair: rgba(242, 239, 233, 0.10);
+    --border-bright: rgba(242, 239, 233, 0.24);
+    --ink: #F2EFE9;
+    --ink-dim: rgba(242, 239, 233, 0.64);
+    --ink-muted: rgba(242, 239, 233, 0.38);
+    --amber: #E8A849;
+    --cyan: #55D6BE;
+    --coral: #E86F51;
+    --ice: #9AC8F5;
+    --accent: #55D6BE;
+    --add-bg: rgba(85, 214, 190, 0.13);
+    --add-hi: rgba(85, 214, 190, 0.30);
+    --del-bg: rgba(232, 111, 81, 0.14);
+    --del-hi: rgba(232, 111, 81, 0.32);
+    --warn-bg: rgba(232, 168, 73, 0.14);
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Display", "Inter", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", "SF Mono", "Menlo", "Consolas", "DejaVu Sans Mono", ui-monospace, monospace;
+    --radius: 8px;
+    --radius-sm: 5px;
+  }
+
+  :root[data-theme="light"] {
+    --bg-void: #EFECE6;
+    --bg-rail: #E5E1D9;
+    --bg-surface: rgba(252, 250, 246, 0.86);
+    --bg-card: rgba(255, 254, 251, 0.92);
+    --bg-inset: rgba(234, 230, 222, 0.72);
+    --bg-hover: rgba(20, 22, 28, 0.05);
+    --bg-active: rgba(18, 140, 122, 0.12);
+    --border-hair: rgba(20, 22, 28, 0.11);
+    --border-bright: rgba(20, 22, 28, 0.24);
+    --ink: #17191E;
+    --ink-dim: rgba(23, 25, 30, 0.68);
+    --ink-muted: rgba(23, 25, 30, 0.44);
+    --amber: #B97714;
+    --cyan: #108C7A;
+    --coral: #C2482B;
+    --ice: #2E6DA4;
+    --accent: #108C7A;
+    --add-bg: rgba(16, 140, 122, 0.12);
+    --add-hi: rgba(16, 140, 122, 0.28);
+    --del-bg: rgba(194, 72, 43, 0.12);
+    --del-hi: rgba(194, 72, 43, 0.26);
+    --warn-bg: rgba(185, 119, 20, 0.13);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg-void); color: var(--ink);
+    font-family: var(--sans); font-size: 12.5px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(242,239,233,0.14); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(242,239,233,0.28); }
+  :root[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(23,25,30,0.18); }
+
+  .shell {
+    display: flex; flex-direction: column; height: 100vh; width: 100%;
+    background:
+      radial-gradient(900px 420px at 8% -12%, rgba(85,214,190,0.06), transparent 60%),
+      radial-gradient(700px 360px at 96% 108%, rgba(154,200,245,0.04), transparent 55%),
+      var(--bg-void);
+  }
+
+  /* Top Dieter Rams header strip */
+  .topbar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: nowrap;
+    padding: 9px 14px; min-height: 46px;
+    background: var(--bg-rail);
+    border-bottom: 1px solid var(--border-hair);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px; flex-shrink: 0;
+    padding-right: 12px; border-right: 1px solid var(--border-hair);
+  }
+  .led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(85,214,190,0.55);
+    flex-shrink: 0;
+  }
+  .led.err { background: var(--coral); box-shadow: 0 0 8px rgba(232,111,81,0.55); }
+  .led.warn { background: var(--amber); box-shadow: 0 0 8px rgba(232,168,73,0.55); }
+  .brand-title {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink);
+  }
+  .brand-sub {
+    font-size: 10.5px; color: var(--ink-muted); letter-spacing: 0.06em;
+  }
+
+  .tabs {
+    display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    appearance: none; border: 1px solid transparent; background: transparent;
+    color: var(--ink-dim); font-family: var(--sans); font-size: 11.5px;
+    font-weight: 500; letter-spacing: 0.02em;
+    padding: 5px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .tab:hover { background: var(--bg-hover); color: var(--ink); }
+  .tab.active {
+    background: var(--bg-active); color: var(--accent);
+    border-color: rgba(85,214,190,0.32);
+  }
+  .tab kbd {
+    font-family: var(--mono); font-size: 9.5px; opacity: 0.45;
+    padding: 0 3px; border: 1px solid var(--border-hair); border-radius: 3px;
+  }
+  .offline-pill {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+    color: var(--ink-muted); border: 1px solid var(--border-hair);
+    padding: 2px 7px; border-radius: 99px; white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* Workspace panes */
+  .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .pane {
+    display: none; flex-direction: column; height: 100%; width: 100%;
+    padding: 12px 14px; gap: 10px; overflow: hidden;
+  }
+  .pane.active { display: flex; }
+
+  /* Controls & Buttons */
+  .toolbar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .toolbar .spacer { flex: 1; min-width: 8px; }
+  .group {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--bg-inset); border: 1px solid var(--border-hair);
+    padding: 2px; border-radius: var(--radius-sm);
+  }
+  .btn {
+    appearance: none; border: 1px solid var(--border-hair);
+    background: var(--bg-card); color: var(--ink);
+    font-family: var(--sans); font-size: 11.5px; font-weight: 500;
+    padding: 4px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+  .btn:hover { border-color: var(--border-bright); background: var(--bg-hover); }
+  .btn:active { transform: translateY(0.5px); }
+  .btn.primary {
+    background: var(--bg-active); border-color: rgba(85,214,190,0.40);
+    color: var(--accent);
+  }
+  .btn.primary:hover { background: rgba(85,214,190,0.19); }
+  .btn.amber { color: var(--amber); border-color: rgba(232,168,73,0.34); background: var(--warn-bg); }
+  .btn.coral { color: var(--coral); border-color: rgba(232,111,81,0.34); }
+  .btn.seg {
+    border: 1px solid transparent; background: transparent; color: var(--ink-dim);
+    padding: 3px 8px; font-size: 11px;
+  }
+  .btn.seg:hover { color: var(--ink); background: var(--bg-hover); }
+  .btn.seg.active {
+    background: var(--bg-active); color: var(--accent);
+    border-color: rgba(85,214,190,0.30);
+  }
+  .btn.sm { padding: 2px 7px; font-size: 10.5px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums;
+    padding: 2px 8px; border-radius: 99px;
+    border: 1px solid var(--border-hair); background: var(--bg-inset); color: var(--ink-dim);
+    white-space: nowrap;
+  }
+  .pill.ok { color: var(--cyan); border-color: rgba(85,214,190,0.34); background: rgba(85,214,190,0.08); }
+  .pill.err { color: var(--coral); border-color: rgba(232,111,81,0.38); background: rgba(232,111,81,0.10); }
+  .pill.warn { color: var(--amber); border-color: rgba(232,168,73,0.38); background: rgba(232,168,73,0.10); }
+  .pill.ice { color: var(--ice); border-color: rgba(154,200,245,0.32); background: rgba(154,200,245,0.08); }
+
+  label.chk {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--ink-dim); cursor: pointer; user-select: none;
+    padding: 2px 5px;
+  }
+  label.chk input { accent-color: var(--accent); margin: 0; }
+
+  input[type="text"], input[type="number"], input[type="datetime-local"], select, textarea {
+    background: var(--bg-inset); color: var(--ink);
+    border: 1px solid var(--border-hair); border-radius: var(--radius-sm);
+    font-family: var(--mono); font-size: 12px; outline: none;
+    transition: border-color 0.12s;
+  }
+  input[type="text"], input[type="number"], input[type="datetime-local"], select {
+    padding: 5px 8px;
+  }
+  input:focus, select:focus, textarea:focus { border-color: rgba(85,214,190,0.48); }
+
+  /* Card & Split grid */
+  .card {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 10px; flex-shrink: 0;
+    background: rgba(242,239,233,0.025);
+    border-bottom: 1px solid var(--border-hair);
+  }
+  .card-title {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.11em;
+    text-transform: uppercase; color: var(--ink-dim);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 10px; flex-shrink: 0;
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    border-top: 1px solid var(--border-hair);
+    background: rgba(0,0,0,0.16);
+  }
+  .split-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    flex: 1; min-height: 0;
+  }
+  .split-scroll {
+    overflow: auto; flex: 1; min-height: 0;
+  }
+
+  /* Gutter Editor (JSON) */
+  .editor-wrap {
+    display: flex; flex: 1; min-height: 0; position: relative;
+    background: var(--bg-inset);
+  }
+  .gutter {
+    width: 44px; flex-shrink: 0; padding: 10px 6px 10px 0;
+    text-align: right; font-family: var(--mono); font-size: 12px; line-height: 1.55;
+    color: var(--ink-muted); user-select: none; overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    border-right: 1px solid var(--border-hair);
+    background: rgba(0,0,0,0.18);
+  }
+  .gutter .err-ln { color: var(--coral); font-weight: 700; }
+  .code-ta {
+    flex: 1; width: 100%; height: 100%; resize: none; border: none !important;
+    border-radius: 0 !important; background: transparent !important;
+    padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.55;
+    tab-size: 2; white-space: pre; overflow: auto; color: var(--ink);
+  }
+  .code-ta.wrap { white-space: pre-wrap; word-break: break-word; }
+
+  .err-banner {
+    display: none; align-items: flex-start; gap: 8px;
+    padding: 7px 10px; font-family: var(--mono); font-size: 11px;
+    color: var(--coral); background: var(--del-bg);
+    border: 1px solid rgba(232,111,81,0.34); border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+  .err-banner.show { display: flex; }
+
+  /* JSON Tree */
+  .json-tree {
+    padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.55;
+    overflow: auto; flex: 1; min-height: 0; user-select: text;
+  }
+  .jt-row { white-space: nowrap; }
+  .jt-toggle {
+    display: inline-block; width: 14px; text-align: center; cursor: pointer;
+    color: var(--ink-muted); user-select: none;
+  }
+  .jt-toggle:hover { color: var(--accent); }
+  .jt-key { color: var(--ice); cursor: pointer; }
+  .jt-key:hover { text-decoration: underline; }
+  .jt-str { color: var(--cyan); }
+  .jt-num { color: var(--amber); font-variant-numeric: tabular-nums; }
+  .jt-bool { color: #d59bf6; font-weight: 600; }
+  .jt-null { color: var(--ink-muted); font-style: italic; }
+  .jt-punct { color: var(--ink-muted); }
+  .jt-badge { color: var(--ink-muted); font-size: 10.5px; margin-left: 4px; }
+  .jt-kids { padding-left: 16px; border-left: 1px dashed rgba(242,239,233,0.09); margin-left: 6px; }
+  .jt-match { background: rgba(232,168,73,0.22); border-radius: 2px; }
+
+  /* Diff table */
+  .diff-view {
+    flex: 1; min-height: 0; overflow: auto;
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+    background: var(--bg-inset); font-variant-numeric: tabular-nums;
+  }
+  .diff-split { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .diff-split td { padding: 1px 6px; vertical-align: top; white-space: pre-wrap; word-break: break-all; }
+  .diff-split td.ln {
+    width: 38px; text-align: right; color: var(--ink-muted); user-select: none;
+    border-right: 1px solid var(--border-hair); padding-right: 6px;
+    background: rgba(0,0,0,0.16);
+  }
+  .diff-split td.mid { border-left: 1px solid var(--border-hair); }
+  .diff-add { background: var(--add-bg); }
+  .diff-del { background: var(--del-bg); }
+  .diff-empty { background: rgba(242,239,233,0.02); }
+  .diff-hi-add { background: var(--add-hi); border-radius: 2px; }
+  .diff-hi-del { background: var(--del-hi); border-radius: 2px; }
+  .diff-uni-row { display: flex; gap: 6px; padding: 0 8px; white-space: pre-wrap; word-break: break-all; }
+  .diff-uni-row .uln { width: 34px; text-align: right; color: var(--ink-muted); flex-shrink: 0; user-select: none; }
+  .diff-uni-row .usig { width: 14px; flex-shrink: 0; user-select: none; }
+  .diff-uni-row.hunk { color: var(--ice); background: rgba(154,200,245,0.08); padding: 2px 8px; }
+  .diff-uni-row.add .usig { color: var(--cyan); }
+  .diff-uni-row.del .usig { color: var(--coral); }
+
+  /* Regex highlight */
+  .rx-preview {
+    flex: 1; min-height: 0; overflow: auto; padding: 10px 12px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word; background: var(--bg-inset);
+  }
+  .rx-m0 { background: rgba(85,214,190,0.22); border-bottom: 1.5px solid var(--cyan); border-radius: 2px; }
+  .rx-m1 { background: rgba(232,168,73,0.22); border-bottom: 1.5px solid var(--amber); border-radius: 2px; }
+  .flag-btn {
+    min-width: 24px; justify-content: center; font-family: var(--mono); font-weight: 600;
+    padding: 3px 6px; font-size: 11px;
+  }
+
+  /* Data tables */
+  table.dt {
+    width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.dt th {
+    position: sticky; top: 0; z-index: 1; text-align: left;
+    padding: 6px 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-muted);
+    background: var(--bg-rail); border-bottom: 1px solid var(--border-hair);
+  }
+  table.dt td {
+    padding: 5px 8px; border-bottom: 1px solid rgba(242,239,233,0.055);
+    vertical-align: top; color: var(--ink);
+  }
+  table.dt tr:hover td { background: var(--bg-hover); }
+  table.dt tr.click { cursor: pointer; }
+
+  /* Time & Cron */
+  .clock-strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex-shrink: 0;
+  }
+  .kpi {
+    background: var(--bg-surface); border: 1px solid var(--border-hair);
+    border-radius: var(--radius); padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 3px; cursor: pointer;
+    transition: border-color 0.12s;
+  }
+  .kpi:hover { border-color: var(--border-bright); }
+  .kpi-lbl {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-muted);
+    display: flex; justify-content: space-between;
+  }
+  .kpi-val {
+    font-family: var(--mono); font-size: 13.5px; font-weight: 600;
+    color: var(--ink); font-variant-numeric: tabular-nums;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .kpi-val.accent { color: var(--accent); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.coral { color: var(--coral); }
+  .kv-list { display: flex; flex-direction: column; gap: 1px; padding: 6px; overflow: auto; flex: 1; }
+  .kv-row {
+    display: grid; grid-template-columns: 118px 1fr auto; gap: 8px; align-items: center;
+    padding: 5px 8px; border-radius: var(--radius-sm);
+  }
+  .kv-row:hover { background: var(--bg-hover); }
+  .kv-k { font-size: 10.5px; color: var(--ink-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .kv-v { font-family: var(--mono); font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; word-break: break-all; }
+
+  .cron-fields {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
+    padding: 8px 10px; border-bottom: 1px solid var(--border-hair); flex-shrink: 0;
+  }
+  .cf {
+    background: var(--bg-inset); border: 1px solid var(--border-hair);
+    border-radius: var(--radius-sm); padding: 5px 7px; text-align: center;
+  }
+  .cf.err { border-color: rgba(232,111,81,0.5); background: var(--del-bg); }
+  .cf-lbl { font-size: 9px; letter-spacing: 0.1em; color: var(--ink-muted); text-transform: uppercase; }
+  .cf-tok { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--accent); margin-top: 1px; }
+  .cf.err .cf-tok { color: var(--coral); }
+  .cf-rng { font-family: var(--mono); font-size: 9px; color: var(--ink-muted); }
+
+  /* Encode / JWT layout */
+  .enc-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    flex: 1; min-height: 0; overflow: auto; padding-bottom: 4px;
+  }
+  .jwt-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0;
+  }
+  .pre-box {
+    margin: 0; padding: 10px; font-family: var(--mono); font-size: 11.5px;
+    line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+    overflow: auto; flex: 1; background: var(--bg-inset); color: var(--ink);
+  }
+  .hash-row {
+    display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center;
+    padding: 7px 10px; border-bottom: 1px solid rgba(242,239,233,0.06);
+  }
+  .hash-alg { font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: var(--ice); letter-spacing: 0.06em; }
+  .hash-val { font-family: var(--mono); font-size: 11.5px; word-break: break-all; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* EOL / Encoding visual chars */
+  .vis-box {
+    flex: 1; min-height: 0; overflow: auto; padding: 10px 12px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.65;
+    white-space: pre-wrap; word-break: break-all; background: var(--bg-inset);
+  }
+  .mk-lf { color: var(--cyan); opacity: 0.72; }
+  .mk-crlf { color: var(--amber); font-weight: 600; }
+  .mk-cr { color: var(--coral); font-weight: 700; }
+  .mk-tab { color: var(--ice); opacity: 0.7; }
+  .mk-sp { color: rgba(242,239,233,0.22); }
+  .mk-inv {
+    background: rgba(232,111,81,0.25); color: var(--coral);
+    border: 1px solid rgba(232,111,81,0.45); border-radius: 3px;
+    padding: 0 3px; font-size: 10px; margin: 0 1px;
+  }
+  .drop-over {
+    outline: 2px dashed var(--accent) !important; outline-offset: -4px;
+    background: rgba(85,214,190,0.06) !important;
+  }
+
+  /* Toast fallback when standalone */
+  .local-toast {
+    position: fixed; right: 16px; bottom: 16px; z-index: 99;
+    padding: 7px 12px; border-radius: 6px;
+    background: var(--bg-card); border: 1px solid var(--border-bright);
+    font-family: var(--mono); font-size: 11px; color: var(--ink);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    opacity: 0; transform: translateY(6px); pointer-events: none;
+    transition: opacity 0.16s, transform 0.16s;
+  }
+  .local-toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 860px) {
+    .split-2, .jwt-grid, .enc-grid { grid-template-columns: 1fr; }
+    .clock-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .brand-sub, .offline-pill, .tab kbd { display: none; }
+  }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-muted); }
+  .dim { color: var(--ink-dim); }
+  .pad { padding: 8px 10px; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="led" id="host-led" title="100% Offline"></span>
+      <div>
+        <div class="brand-title">DEVKIT</div>
+        <div class="brand-sub">离线瑞士军刀</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="DevKit tools">
+      <button class="tab active" data-tab="json" role="tab">JSON <kbd>Alt+1</kbd></button>
+      <button class="tab" data-tab="diff" role="tab">Diff <kbd>Alt+2</kbd></button>
+      <button class="tab" data-tab="regex" role="tab">Regex <kbd>Alt+3</kbd></button>
+      <button class="tab" data-tab="time" role="tab">Time &amp; Cron <kbd>Alt+4</kbd></button>
+      <button class="tab" data-tab="encode" role="tab">Encode / JWT <kbd>Alt+5</kbd></button>
+      <button class="tab" data-tab="encoding" role="tab">Encoding <kbd>Alt+6</kbd></button>
+    </nav>
+    <span class="offline-pill">OFFLINE · LOCAL</span>
+  </header>
+
+  <main class="stage">
+    <!-- ==================== TAB 1: JSON ==================== -->
+    <section class="pane active" id="pane-json" role="tabpanel">
+      <div class="toolbar">
+        <button class="btn primary" id="json-fmt2" title="Ctrl+Enter">Format 2</button>
+        <button class="btn" id="json-fmt4">Format 4</button>
+        <button class="btn" id="json-min">Minify</button>
+        <button class="btn" id="json-sort">Sort Keys</button>
+        <button class="btn" id="json-val">Validate</button>
+        <div class="group">
+          <button class="btn seg" id="json-unesc" title="Unescape JSON string literal">Unescape</button>
+          <button class="btn seg" id="json-esc" title="Escape text as JSON string">Escape</button>
+        </div>
+        <div class="spacer"></div>
+        <span class="pill" id="json-status">READY</span>
+        <button class="btn" id="json-copy">Copy</button>
+        <button class="btn" id="json-sample">Sample</button>
+        <button class="btn" id="json-clear">Clear</button>
+      </div>
+      <div class="err-banner" id="json-err"></div>
+      <div class="split-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Input Buffer</span>
+            <label class="chk"><input type="checkbox" id="json-wrap">Wrap</label>
+          </div>
+          <div class="editor-wrap">
+            <div class="gutter" id="json-gutter">1</div>
+            <textarea class="code-ta" id="json-in" spellcheck="false" placeholder='Paste JSON here... (Ctrl+Enter to format)'></textarea>
+          </div>
+          <div class="card-foot">
+            <span id="json-cursor">Ln 1, Col 1</span>
+            <span id="json-metrics">0 B · 0 keys · depth 0</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Inspector</span>
+            <div class="row">
+              <input type="text" id="json-filter" placeholder="Filter key / value..." style="width:140px;padding:2px 6px;font-size:11px;">
+              <div class="group">
+                <button class="btn seg active" data-jview="tree">Tree</button>
+                <button class="btn seg" data-jview="raw">Formatted</button>
+              </div>
+              <button class="btn sm" id="json-expand">Expand</button>
+              <button class="btn sm" id="json-collapse">Collapse</button>
+            </div>
+          </div>
+          <div class="json-tree" id="json-tree"></div>
+          <pre class="pre-box" id="json-out" style="display:none;"></pre>
+          <div class="card-foot">
+            <span id="json-path">Click any key to copy JSONPath</span>
+            <span id="json-type-summary">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DIFF ==================== -->
+    <section class="pane" id="pane-diff" role="tabpanel">
+      <div class="toolbar">
+        <div class="group">
+          <button class="btn seg active" data-dmode="split">Split</button>
+          <button class="btn seg" data-dmode="unified">Unified</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="diff-ign-ws">Ignore WS</label>
+        <label class="chk"><input type="checkbox" id="diff-ign-case">Ignore Case</label>
+        <button class="btn" id="diff-swap">⇄ Swap</button>
+        <div class="spacer"></div>
+        <span class="pill ok" id="diff-stat-add">+0</span>
+        <span class="pill err" id="diff-stat-del">-0</span>
+        <span class="pill" id="diff-stat-eq">=0</span>
+        <button class="btn primary" id="diff-copy-uni">Copy Patch</button>
+        <button class="btn" id="diff-sample">Sample</button>
+        <button class="btn" id="diff-clear">Clear</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;height:36%;min-height:110px;flex-shrink:0;">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Original (A)</span><span class="mono muted" id="diff-a-meta">0 lines</span></div>
+          <textarea class="code-ta" id="diff-a" spellcheck="false" placeholder="Original text..."></textarea>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Modified (B)</span><span class="mono muted" id="diff-b-meta">0 lines</span></div>
+          <textarea class="code-ta" id="diff-b" spellcheck="false" placeholder="Modified text..."></textarea>
+        </div>
+      </div>
+      <div class="card" style="flex:1;min-height:0;">
+        <div class="card-head">
+          <span class="card-title">LCS Diff Output</span>
+          <span class="mono muted" id="diff-note">Line + intra-line token highlighting</span>
+        </div>
+        <div class="diff-view" id="diff-out"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REGEX ==================== -->
+    <section class="pane" id="pane-regex" role="tabpanel">
+      <div class="toolbar">
+        <div class="row grow" style="min-width:240px;">
+          <span class="mono muted" style="font-size:14px;">/</span>
+          <input type="text" id="rx-pat" class="grow" placeholder="Enter regex pattern..." />
+          <span class="mono muted" style="font-size:14px;">/</span>
+          <div class="group" id="rx-flags">
+            <button class="btn seg flag-btn active" data-flag="g">g</button>
+            <button class="btn seg flag-btn" data-flag="i">i</button>
+            <button class="btn seg flag-btn active" data-flag="m">m</button>
+            <button class="btn seg flag-btn" data-flag="s">s</button>
+            <button class="btn seg flag-btn" data-flag="u">u</button>
+          </div>
+        </div>
+        <span class="pill ok" id="rx-count">0 matches</span>
+        <button class="btn" id="rx-sample">Sample</button>
+        <button class="btn" id="rx-clear">Clear</button>
+      </div>
+      <div class="toolbar" id="rx-presets" style="gap:4px;">
+        <span class="muted" style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-right:4px;">Presets</span>
+      </div>
+      <div class="err-banner" id="rx-err"></div>
+      <div class="split-2">
+        <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+          <div class="card" style="flex:1;min-height:0;">
+            <div class="card-head"><span class="card-title">Test String</span><span class="mono muted" id="rx-len">0 chars</span></div>
+            <textarea class="code-ta wrap" id="rx-text" spellcheck="false" placeholder="Type or paste text to match..."></textarea>
+          </div>
+          <div class="card" style="flex:1;min-height:0;">
+            <div class="card-head">
+              <span class="card-title">Highlighted Matches</span>
+              <span class="mono muted">cyan / amber alternating</span>
+            </div>
+            <div class="rx-preview" id="rx-preview"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+          <div class="card" style="flex:1.4;min-height:0;">
+            <div class="card-head"><span class="card-title">Match &amp; Capture Groups</span><span class="mono muted">click row to copy</span></div>
+            <div class="split-scroll" id="rx-table-wrap"></div>
+          </div>
+          <div class="card" style="flex:0.8;min-height:110px;">
+            <div class="card-head">
+              <span class="card-title">Replace Preview</span>
+              <button class="btn sm" id="rx-copy-rep">Copy</button>
+            </div>
+            <div class="pad" style="border-bottom:1px solid var(--border-hair);display:flex;gap:6px;align-items:center;">
+              <input type="text" id="rx-rep" class="grow" placeholder="Replacement template (e.g. [$1])" />
+            </div>
+            <pre class="pre-box" id="rx-rep-out"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TIME & CRON ==================== -->
+    <section class="pane" id="pane-time" role="tabpanel">
+      <div class="clock-strip">
+        <div class="kpi" data-copy-id="clk-s"><div class="kpi-lbl"><span>Unix Seconds</span><span>COPY</span></div><div class="kpi-val accent" id="clk-s">—</div></div>
+        <div class="kpi" data-copy-id="clk-ms"><div class="kpi-lbl"><span>Unix Millis</span><span>COPY</span></div><div class="kpi-val" id="clk-ms">—</div></div>
+        <div class="kpi" data-copy-id="clk-iso"><div class="kpi-lbl"><span>ISO 8601 (UTC)</span><span>COPY</span></div><div class="kpi-val" id="clk-iso">—</div></div>
+        <div class="kpi" id="clk-toggle" title="Click to pause/resume live clock">
+          <div class="kpi-lbl"><span>Local Time</span><span id="clk-state">LIVE</span></div>
+          <div class="kpi-val amber" id="clk-loc">—</div>
+        </div>
+      </div>
+      <div class="split-2">
+        <!-- Timestamp converter -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Timestamp ↔ Date Converter</span>
+            <span class="pill ice" id="ts-unit">AUTO</span>
+          </div>
+          <div class="pad" style="display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--border-hair);flex-shrink:0;">
+            <div class="row">
+              <input type="text" id="ts-in" class="grow" placeholder="1735689600, 1735689600000, or 2025-01-01T00:00:00Z" />
+              <button class="btn primary" id="ts-now">Now</button>
+            </div>
+            <div class="row" style="gap:4px;">
+              <button class="btn sm" data-ts-preset="today">Today 00:00</button>
+              <button class="btn sm" data-ts-preset="+1h">+1h</button>
+              <button class="btn sm" data-ts-preset="+1d">+1d</button>
+              <button class="btn sm" data-ts-preset="+7d">+7d</button>
+              <button class="btn sm" data-ts-preset="epoch">Epoch 0</button>
+              <span class="spacer"></span>
+              <input type="datetime-local" step="1" id="ts-picker" style="font-size:11px;padding:3px 6px;" title="Pick local date/time" />
+            </div>
+          </div>
+          <div class="kv-list" id="ts-out"></div>
+        </div>
+        <!-- Cron parser -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Cron 5-Field Predictor</span>
+            <div class="group">
+              <button class="btn seg active" data-ctz="local">Local</button>
+              <button class="btn seg" data-ctz="utc">UTC</button>
+            </div>
+          </div>
+          <div class="pad" style="display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--border-hair);flex-shrink:0;">
+            <div class="row">
+              <input type="text" id="cron-in" class="grow" value="*/15 9-18 * * 1-5" placeholder="min hour dom mon dow" style="font-size:13px;font-weight:600;" />
+              <span class="pill ok" id="cron-status">VALID</span>
+            </div>
+            <div class="row" id="cron-presets" style="gap:4px;"></div>
+            <div id="cron-desc" class="dim" style="font-size:11.5px;"></div>
+          </div>
+          <div class="cron-fields" id="cron-fields"></div>
+          <div class="err-banner" id="cron-err" style="margin:6px 10px 0;"></div>
+          <div class="split-scroll" id="cron-runs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: ENCODE / JWT ==================== -->
+    <section class="pane" id="pane-encode" role="tabpanel">
+      <div class="toolbar">
+        <div class="group">
+          <button class="btn seg active" data-emode="codec">Base64 / URL / HTML</button>
+          <button class="btn seg" data-emode="jwt">JWT Decoder</button>
+          <button class="btn seg" data-emode="hash">Hashes (SHA)</button>
+        </div>
+        <div class="spacer"></div>
+        <span class="pill ok">LOCAL ONLY · ZERO DATA SENT</span>
+      </div>
+
+      <!-- Sub-mode: Codec -->
+      <div id="emode-codec" class="enc-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Plain Text / Input</span>
+            <div class="row">
+              <button class="btn sm" id="enc-sample">Sample</button>
+              <button class="btn sm" id="enc-clear">Clear</button>
+            </div>
+          </div>
+          <textarea class="code-ta wrap" id="enc-in" spellcheck="false" placeholder="UTF-8 text (CJK, emoji safe!)"></textarea>
+          <div class="card-foot"><span id="enc-in-bytes">0 UTF-8 bytes</span><span>click transform →</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Encoded / Decoded Output</span>
+            <div class="row">
+              <button class="btn sm" id="enc-swap">⇅ To Input</button>
+              <button class="btn sm primary" id="enc-copy">Copy</button>
+            </div>
+          </div>
+          <div class="pad" style="display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid var(--border-hair);flex-shrink:0;">
+            <button class="btn sm primary" data-op="b64e">B64 Enc</button>
+            <button class="btn sm" data-op="b64d">B64 Dec</button>
+            <button class="btn sm" data-op="b64urle">B64URL Enc</button>
+            <button class="btn sm" data-op="b64urld">B64URL Dec</button>
+            <button class="btn sm" data-op="urle">URL Comp Enc</button>
+            <button class="btn sm" data-op="urld">URL Comp Dec</button>
+            <button class="btn sm" data-op="urie">Full URI Enc</button>
+            <button class="btn sm" data-op="urid">Full URI Dec</button>
+            <button class="btn sm" data-op="htmle">HTML Esc</button>
+            <button class="btn sm" data-op="htmld">HTML Unesc</button>
+          </div>
+          <textarea class="code-ta wrap" id="enc-out" spellcheck="false" readonly placeholder="Output appears here..."></textarea>
+          <div class="card-foot"><span id="enc-op-lbl">Live UTF-8 Base64</span><span id="enc-out-bytes">0 B</span></div>
+        </div>
+      </div>
+
+      <!-- Sub-mode: JWT -->
+      <div id="emode-jwt" style="display:none;flex-direction:column;gap:10px;flex:1;min-height:0;">
+        <div class="card" style="flex-shrink:0;">
+          <div class="card-head">
+            <span class="card-title">JWT Token (Decoded Offline — No Verification Secret Needed)</span>
+            <div class="row">
+              <span class="pill" id="jwt-exp-badge">WAITING</span>
+              <button class="btn sm" id="jwt-sample">Sample JWT</button>
+              <button class="btn sm" id="jwt-sample-exp">Expired Demo</button>
+              <button class="btn sm" id="jwt-clear">Clear</button>
+            </div>
+          </div>
+          <textarea class="code-ta wrap" id="jwt-in" spellcheck="false" style="height:68px;" placeholder="Paste eyJhbGciOi... header.payload.signature"></textarea>
+        </div>
+        <div class="err-banner" id="jwt-err"></div>
+        <div class="jwt-grid">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Header</span><button class="btn sm" id="jwt-copy-h">Copy</button></div>
+            <pre class="pre-box" id="jwt-header"></pre>
+            <div class="card-head" style="border-top:1px solid var(--border-hair);"><span class="card-title">Signature Segment</span><span class="mono muted" id="jwt-sig-len">0 B</span></div>
+            <pre class="pre-box" id="jwt-sig" style="flex:0 0 80px;"></pre>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Payload &amp; Claims Timeline</span><button class="btn sm" id="jwt-copy-p">Copy</button></div>
+            <pre class="pre-box" id="jwt-payload" style="flex:1;"></pre>
+            <div class="kv-list" id="jwt-claims" style="flex:0 0 auto;max-height:150px;border-top:1px solid var(--border-hair);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-mode: Hash -->
+      <div id="emode-hash" style="display:none;flex-direction:column;gap:10px;flex:1;min-height:0;">
+        <div class="card" style="flex:0.8;min-height:110px;">
+          <div class="card-head">
+            <span class="card-title">Input Text (UTF-8)</span>
+            <div class="row">
+              <div class="group">
+                <button class="btn seg active" data-hfmt="hex">hex</button>
+                <button class="btn seg" data-hfmt="HEX">HEX</button>
+                <button class="btn seg" data-hfmt="b64">Base64</button>
+              </div>
+              <button class="btn sm" id="hash-sample">Sample</button>
+              <button class="btn sm" id="hash-clear">Clear</button>
+            </div>
+          </div>
+          <textarea class="code-ta wrap" id="hash-in" spellcheck="false" placeholder="Type text to compute SHA-1 / SHA-256 / SHA-384 / SHA-512 offline..."></textarea>
+          <div class="card-foot"><span id="hash-meta">0 UTF-8 bytes</span><span id="hash-engine">crypto.subtle</span></div>
+        </div>
+        <div class="card" style="flex:1;min-height:0;">
+          <div class="card-head"><span class="card-title">Digests</span><span class="mono muted">click copy on any digest</span></div>
+          <div class="split-scroll" id="hash-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: ENCODING & EOL ==================== -->
+    <section class="pane" id="pane-encoding" role="tabpanel">
+      <div class="toolbar">
+        <button class="btn primary" id="eol-to-lf">→ LF (\n)</button>
+        <button class="btn" id="eol-to-crlf">→ CRLF (\r\n)</button>
+        <button class="btn" id="eol-strip-bom">Strip BOM</button>
+        <button class="btn" id="eol-trim-ws">Trim Trailing</button>
+        <button class="btn" id="eol-strip-inv">Strip Invisible</button>
+        <div class="group">
+          <button class="btn seg" id="eol-tab2">Tab→2sp</button>
+          <button class="btn seg" id="eol-tab4">Tab→4sp</button>
+        </div>
+        <div class="spacer"></div>
+        <label class="btn" style="cursor:pointer;">Open File<input type="file" id="eol-file" style="display:none;"></label>
+        <button class="btn" id="eol-copy">Copy</button>
+        <button class="btn" id="eol-sample">Sample</button>
+        <button class="btn" id="eol-clear">Clear</button>
+      </div>
+      <div class="clock-strip" style="grid-template-columns:repeat(5,minmax(0,1fr));">
+        <div class="kpi"><div class="kpi-lbl"><span>Line Endings</span><span id="eol-bom">NO BOM</span></div><div class="kpi-val" id="eol-verdict">EMPTY</div></div>
+        <div class="kpi"><div class="kpi-lbl"><span>CRLF / LF / CR</span></div><div class="kpi-val" id="eol-counts">0 / 0 / 0</div></div>
+        <div class="kpi"><div class="kpi-lbl"><span>UTF-8 Bytes</span><span>CHARS</span></div><div class="kpi-val accent" id="eol-bytes">0 B</div></div>
+        <div class="kpi"><div class="kpi-lbl"><span>Non-ASCII / CJK</span></div><div class="kpi-val" id="eol-nonascii">0 / 0</div></div>
+        <div class="kpi"><div class="kpi-lbl"><span>Invisible / Ctrl</span></div><div class="kpi-val" id="eol-inv-count">0</div></div>
+      </div>
+      <div class="split-2">
+        <div class="card" id="eol-drop">
+          <div class="card-head">
+            <span class="card-title">Text / Drop File Here</span>
+            <span class="mono muted" id="eol-fname">pasted buffer</span>
+          </div>
+          <textarea class="code-ta" id="eol-in" spellcheck="false" placeholder="Paste text or drag-drop a file to inspect BOM, CRLF/LF, UTF-8 bytes & invisible chars..."></textarea>
+          <div class="card-foot"><span id="eol-raw-info">raw UTF-8 decoding</span><span id="eol-lines">0 lines</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+          <div class="card" style="flex:1.15;min-height:0;">
+            <div class="card-head">
+              <span class="card-title">Visible EOL &amp; Whitespace Map</span>
+              <span class="mono muted"><span class="mk-crlf">␍↵</span> CRLF · <span class="mk-lf">↵</span> LF · <span class="mk-cr">␍</span> CR · <span class="mk-tab">→</span> TAB</span>
+            </div>
+            <div class="vis-box" id="eol-vis"></div>
+          </div>
+          <div class="card" style="flex:0.85;min-height:0;">
+            <div class="card-head">
+              <span class="card-title">Findings</span>
+              <div class="group">
+                <button class="btn seg active" data-eview="inv">Invisible / Ctrl</button>
+                <button class="btn seg" data-eview="nonascii">Non-ASCII Table</button>
+              </div>
+            </div>
+            <div class="split-scroll" id="eol-findings"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="local-toast" id="local-toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== Bridge & Utilities ==================== */
+  const hasForge = () => !!(window.forge && typeof window.forge.ready === 'function');
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const utf8Enc = new TextEncoder();
+  const utf8Dec = new TextDecoder('utf-8', { fatal: false });
+  const byteLen = (s) => utf8Enc.encode(s).length;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtBytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`;
+
+  let localToastTimer = 0;
+  function showToast(text, accent = 'cyan') {
+    if (hasForge() && typeof window.forge.toast === 'function') {
+      window.forge.toast(text, accent).catch(() => {});
+      return;
+    }
+    const el = $('#local-toast');
+    el.textContent = text;
+    el.style.borderColor = accent === 'coral' ? 'var(--coral)' : accent === 'amber' ? 'var(--amber)' : 'var(--cyan)';
+    el.classList.add('show');
+    clearTimeout(localToastTimer);
+    localToastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  async function copyText(text, label = 'Copied') {
+    try {
+      if (hasForge() && window.forge.clipboard) {
+        await window.forge.clipboard.write(text);
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      showToast(label, 'cyan');
+    } catch {
+      showToast('Copy failed', 'coral');
+    }
+  }
+
+  const store = {
+    async get(k, fb) {
+      try {
+        if (hasForge() && window.forge.storage) return await window.forge.storage.get(k, fb);
+        const v = localStorage.getItem('forge.devkit.' + k);
+        return v == null ? fb : JSON.parse(v);
+      } catch { return fb; }
+    },
+    set(k, v) {
+      try {
+        if (hasForge() && window.forge.storage) window.forge.storage.set(k, v).catch(() => {});
+        else localStorage.setItem('forge.devkit.' + k, JSON.stringify(v));
+      } catch {}
+    }
+  };
+
+  /* ==================== Tab Switching ==================== */
+  const TAB_IDS = ['json', 'diff', 'regex', 'time', 'encode', 'encoding'];
+  let activeTab = 'json';
+  function setTab(id) {
+    if (!TAB_IDS.includes(id)) id = 'json';
+    activeTab = id;
+    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    $$('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + id));
+    store.set('active_tab', id);
+    if (id === 'time') { updateClock(); updateCron(); }
+    if (id === 'encode' && encodeMode === 'jwt') renderJwt();
+    if (id === 'encode' && encodeMode === 'hash') renderHashes();
+  }
+  $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < TAB_IDS.length) { e.preventDefault(); setTab(TAB_IDS[idx]); }
+    }
+  });
+
+  /* ==================== TAB 1: JSON ==================== */
+  const jsonIn = $('#json-in');
+  const jsonGutter = $('#json-gutter');
+  const jsonTree = $('#json-tree');
+  const jsonOut = $('#json-out');
+  const jsonErr = $('#json-err');
+  const jsonStatus = $('#json-status');
+  let jsonParsed = undefined;
+  let jsonViewMode = 'tree';
+  let jsonCollapsed = new Set();
+  let jsonErrorLine = -1;
+
+  function locateJsonError(src, msg) {
+    // 1. Try explicit line/col in message (Firefox / some engines)
+    let m = /line\s+(\d+)\s+column\s+(\d+)/i.exec(msg);
+    if (m) return { line: +m[1], col: +m[2], pos: -1 };
+    // 2. Try "at position N" (older V8)
+    m = /position\s+(\d+)/i.exec(msg);
+    let pos = m ? +m[1] : -1;
+    // 3. Fallback character-accurate JSON scanner (Node 20+ / Chrome 120+ sometimes omit position)
+    if (pos < 0) pos = scanJsonErrorPos(src);
+    if (pos < 0) return { line: 1, col: 1, pos: -1 };
+    let line = 1, col = 1;
+    for (let i = 0; i < Math.min(pos, src.length); i++) {
+      if (src.charCodeAt(i) === 10) { line++; col = 1; } else col++;
+    }
+    return { line, col, pos };
+  }
+
+  function scanJsonErrorPos(s) {
+    let i = 0; const n = s.length;
+    const ws = () => { while (i < n && /[ \t\r\n]/.test(s[i])) i++; };
+    function val() {
+      ws(); if (i >= n) return i;
+      const c = s[i];
+      if (c === '{') {
+        i++; ws(); if (s[i] === '}') { i++; return -1; }
+        while (i < n) {
+          ws(); if (s[i] !== '"') return i;
+          const ke = str(); if (ke >= 0) return ke;
+          ws(); if (s[i] !== ':') return i; i++;
+          const ve = val(); if (ve >= 0) return ve;
+          ws(); if (s[i] === '}') { i++; return -1; }
+          if (s[i] !== ',') return i; i++;
+        }
+        return i;
+      }
+      if (c === '[') {
+        i++; ws(); if (s[i] === ']') { i++; return -1; }
+        while (i < n) {
+          const ve = val(); if (ve >= 0) return ve;
+          ws(); if (s[i] === ']') { i++; return -1; }
+          if (s[i] !== ',') return i; i++;
+        }
+        return i;
+      }
+      if (c === '"') return str();
+      if (c === 't' && s.startsWith('true', i)) { i += 4; return -1; }
+      if (c === 'f' && s.startsWith('false', i)) { i += 5; return -1; }
+      if (c === 'n' && s.startsWith('null', i)) { i += 4; return -1; }
+      const nm = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (nm) { i += nm[0].length; return -1; }
+      return i;
+    }
+    function str() {
+      i++;
+      while (i < n) {
+        const ch = s.charCodeAt(i);
+        if (ch === 34) { i++; return -1; }
+        if (ch < 32) return i;
+        if (ch === 92) {
+          i++; const e = s[i];
+          if (e === 'u') { if (!/^[0-9a-fA-F]{4}/.test(s.slice(i + 1))) return i; i += 5; }
+          else if ('"\\/bfnrt'.includes(e)) i++;
+          else return i;
+        } else i++;
+      }
+      return i;
+    }
+    const r = val(); if (r >= 0) return r;
+    ws(); return i < n ? i : -1;
+  }
+
+  function sortJsonKeys(v) {
+    if (Array.isArray(v)) return v.map(sortJsonKeys);
+    if (v && typeof v === 'object') {
+      const out = {};
+      for (const k of Object.keys(v).sort((a, b) => a.localeCompare(b))) out[k] = sortJsonKeys(v[k]);
+      return out;
+    }
+    return v;
+  }
+
+  function jsonStats(v, depth = 0) {
+    if (v === null || typeof v !== 'object') return { keys: 0, depth, nodes: 1 };
+    let keys = 0, maxD = depth, nodes = 1;
+    if (Array.isArray(v)) {
+      for (const item of v) {
+        const st = jsonStats(item, depth + 1);
+        keys += st.keys; nodes += st.nodes; if (st.depth > maxD) maxD = st.depth;
+      }
+    } else {
+      for (const k of Object.keys(v)) {
+        keys++;
+        const st = jsonStats(v[k], depth + 1);
+        keys += st.keys; nodes += st.nodes; if (st.depth > maxD) maxD = st.depth;
+      }
+    }
+    return { keys, depth: maxD, nodes };
+  }
+
+  function updateJsonGutter() {
+    const lines = jsonIn.value.split('\n').length;
+    const cap = Math.min(lines, 20000);
+    let html = '';
+    for (let i = 1; i <= cap; i++) {
+      html += i === jsonErrorLine ? `<div class="err-ln">${i}</div>` : `<div>${i}</div>`;
+    }
+    jsonGutter.innerHTML = html;
+    jsonGutter.scrollTop = jsonIn.scrollTop;
+  }
+
+  function updateJsonCursor() {
+    const pos = jsonIn.selectionStart || 0;
+    const before = jsonIn.value.slice(0, pos);
+    const lines = before.split('\n');
+    $('#json-cursor').textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
+  }
+
+  function toJsonPath(parts) {
+    let p = '$';
+    for (const seg of parts) {
+      if (typeof seg === 'number') p += `[${seg}]`;
+      else if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(seg)) p += '.' + seg;
+      else p += '[' + JSON.stringify(seg) + ']';
+    }
+    return p;
+  }
+
+  function renderJsonTree() {
+    if (jsonParsed === undefined) {
+      jsonTree.innerHTML = '<div class="muted">Valid JSON tree appears here.</div>';
+      return;
+    }
+    const q = $('#json-filter').value.trim().toLowerCase();
+    const matchText = (t) => q && String(t).toLowerCase().includes(q);
+    let count = 0;
+    const MAX_NODES = 1500;
+    function nodeHtml(val, key, path, isLast) {
+      if (count++ > MAX_NODES) return count === MAX_NODES + 2 ? '<div class="muted">… truncated at 1,500 visible nodes (use Formatted view for full output)</div>' : '';
+      const comma = isLast ? '' : '<span class="jt-punct">,</span>';
+      const pathStr = toJsonPath(path);
+      const keyPart = key === null ? '' : `<span class="jt-key ${matchText(key) ? 'jt-match' : ''}" data-path="${esc(pathStr)}" title="${esc(pathStr)}">${esc(JSON.stringify(key))}</span><span class="jt-punct">: </span>`;
+      if (val === null) return `<div class="jt-row">${keyPart}<span class="jt-null">null</span>${comma}</div>`;
+      const t = typeof val;
+      if (t === 'string') return `<div class="jt-row">${keyPart}<span class="jt-str ${matchText(val) ? 'jt-match' : ''}">${esc(JSON.stringify(val))}</span>${comma}</div>`;
+      if (t === 'number') return `<div class="jt-row">${keyPart}<span class="jt-num ${matchText(val) ? 'jt-match' : ''}">${val}</span>${comma}</div>`;
+      if (t === 'boolean') return `<div class="jt-row">${keyPart}<span class="jt-bool">${val}</span>${comma}</div>`;
+      const isArr = Array.isArray(val);
+      const keys = isArr ? val.map((_, idx) => idx) : Object.keys(val);
+      const open = isArr ? '[' : '{', close = isArr ? ']' : '}';
+      if (!keys.length) return `<div class="jt-row">${keyPart}<span class="jt-punct">${open}${close}</span>${comma}</div>`;
+      const closed = jsonCollapsed.has(pathStr) && !q;
+      const badge = `<span class="jt-badge">${keys.length} ${isArr ? 'items' : 'keys'}</span>`;
+      if (closed) {
+        return `<div class="jt-row"><span class="jt-toggle" data-tog="${esc(pathStr)}">▸</span>${keyPart}<span class="jt-punct">${open}…${close}</span>${badge}${comma}</div>`;
+      }
+      let kids = '';
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        kids += nodeHtml(val[k], isArr ? null : k, path.concat(k), i === keys.length - 1);
+      }
+      return `<div class="jt-row"><span class="jt-toggle" data-tog="${esc(pathStr)}">▾</span>${keyPart}<span class="jt-punct">${open}</span>${badge}</div><div class="jt-kids">${kids}</div><div class="jt-row"><span class="jt-punct">${close}</span>${comma}</div>`;
+    }
+    jsonTree.innerHTML = nodeHtml(jsonParsed, null, [], true);
+  }
+
+  function validateJson(silent = true) {
+    const src = jsonIn.value;
+    jsonErrorLine = -1;
+    jsonErr.classList.remove('show');
+    if (!src.trim()) {
+      jsonParsed = undefined;
+      jsonStatus.textContent = 'EMPTY'; jsonStatus.className = 'pill';
+      $('#json-metrics').textContent = '0 B · 0 keys · depth 0';
+      $('#json-type-summary').textContent = '—';
+      jsonOut.textContent = ''; renderJsonTree(); updateJsonGutter();
+      return false;
+    }
+    try {
+      const data = JSON.parse(src);
+      jsonParsed = data;
+      const st = jsonStats(data);
+      jsonStatus.textContent = 'VALID'; jsonStatus.className = 'pill ok';
+      $('#json-metrics').textContent = `${fmtBytes(byteLen(src))} · ${st.keys} keys · depth ${st.depth}`;
+      $('#json-type-summary').textContent = Array.isArray(data) ? `Array(${data.length})` : data && typeof data === 'object' ? `Object(${Object.keys(data).length})` : typeof data;
+      jsonOut.textContent = JSON.stringify(data, null, 2);
+      renderJsonTree(); updateJsonGutter();
+      if (!silent) showToast('Valid JSON', 'cyan');
+      return true;
+    } catch (e) {
+      jsonParsed = undefined;
+      const loc = locateJsonError(src, e.message);
+      jsonErrorLine = loc.line;
+      const lines = src.split('\n');
+      const badLine = (lines[loc.line - 1] || '').slice(0, 140);
+      jsonStatus.textContent = `ERR ${loc.line}:${loc.col}`; jsonStatus.className = 'pill err';
+      jsonErr.innerHTML = `<div><strong>Line ${loc.line}, Col ${loc.col}</strong> — ${esc(e.message)}<div class="muted" style="margin-top:2px;">${esc(badLine)}</div></div>`;
+      jsonErr.classList.add('show');
+      renderJsonTree(); updateJsonGutter();
+      if (!silent) showToast(`JSON error at ${loc.line}:${loc.col}`, 'coral');
+      return false;
+    }
+  }
+
+  function applyJson(fn, okMsg) {
+    if (!validateJson(false)) return;
+    jsonIn.value = fn(jsonParsed);
+    jsonCollapsed.clear();
+    validateJson(true);
+    showToast(okMsg, 'cyan');
+  }
+
+  jsonIn.addEventListener('input', () => { validateJson(true); updateJsonCursor(); });
+  jsonIn.addEventListener('scroll', () => { jsonGutter.scrollTop = jsonIn.scrollTop; });
+  jsonIn.addEventListener('keyup', updateJsonCursor);
+  jsonIn.addEventListener('click', updateJsonCursor);
+  jsonIn.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); applyJson(d => JSON.stringify(d, null, 2), 'Formatted (2 spaces)'); }
+  });
+  $('#json-wrap').addEventListener('change', (e) => jsonIn.classList.toggle('wrap', e.target.checked));
+  $('#json-fmt2').addEventListener('click', () => applyJson(d => JSON.stringify(d, null, 2), 'Formatted (2 spaces)'));
+  $('#json-fmt4').addEventListener('click', () => applyJson(d => JSON.stringify(d, null, 4), 'Formatted (4 spaces)'));
+  $('#json-min').addEventListener('click', () => applyJson(d => JSON.stringify(d), 'Minified'));
+  $('#json-sort').addEventListener('click', () => applyJson(d => JSON.stringify(sortJsonKeys(d), null, 2), 'Keys sorted recursively'));
+  $('#json-val').addEventListener('click', () => validateJson(false));
+  $('#json-unesc').addEventListener('click', () => {
+    try {
+      const s = jsonIn.value.trim();
+      const un = JSON.parse(s.startsWith('"') ? s : JSON.stringify(s).replace(/\\\\/g, '\\'));
+      if (typeof un === 'string') { jsonIn.value = un; validateJson(true); showToast('Unescaped', 'cyan'); }
+      else { jsonIn.value = JSON.stringify(un, null, 2); validateJson(true); showToast('Parsed string', 'cyan'); }
+    } catch {
+      jsonIn.value = jsonIn.value.replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\');
+      validateJson(true); showToast('Unescaped sequences', 'amber');
+    }
+  });
+  $('#json-esc').addEventListener('click', () => {
+    jsonIn.value = JSON.stringify(jsonIn.value);
+    validateJson(true); showToast('Escaped as JSON string', 'cyan');
+  });
+  $('#json-copy').addEventListener('click', () => copyText(jsonViewMode === 'raw' && jsonOut.textContent ? jsonOut.textContent : jsonIn.value, 'JSON copied'));
+  $('#json-clear').addEventListener('click', () => { jsonIn.value = ''; jsonCollapsed.clear(); validateJson(true); });
+  $('#json-sample').addEventListener('click', () => {
+    jsonIn.value = JSON.stringify({
+      forge: { name: 'FORGE // 器盒', version: '1.0.0', offline: true },
+      plugins: [
+        { id: 'devkit', enabled: true, perms: ['clipboard', 'storage', 'toast'] },
+        { id: 'framebox', enabled: true, formats: ['NV12', 'I420', 'YUYV', 'RGB24'] }
+      ],
+      pipeline: { width: 1920, height: 1080, matrix: 'BT.709', fps: 60, exposureMs: 8.33, note: null }
+    }, null, 2);
+    jsonCollapsed.clear(); validateJson(true);
+  });
+  $$('[data-jview]').forEach(btn => btn.addEventListener('click', () => {
+    jsonViewMode = btn.dataset.jview;
+    $$('[data-jview]').forEach(b => b.classList.toggle('active', b === btn));
+    jsonTree.style.display = jsonViewMode === 'tree' ? '' : 'none';
+    jsonOut.style.display = jsonViewMode === 'raw' ? '' : 'none';
+  }));
+  $('#json-filter').addEventListener('input', renderJsonTree);
+  $('#json-expand').addEventListener('click', () => { jsonCollapsed.clear(); renderJsonTree(); });
+  $('#json-collapse').addEventListener('click', () => {
+    if (!jsonParsed || typeof jsonParsed !== 'object') return;
+    const walk = (v, path) => {
+      if (v && typeof v === 'object') {
+        if (path.length > 0) jsonCollapsed.add(toJsonPath(path));
+        if (Array.isArray(v)) v.forEach((x, i) => walk(x, path.concat(i)));
+        else Object.keys(v).forEach(k => walk(v[k], path.concat(k)));
+      }
+    };
+    walk(jsonParsed, []); renderJsonTree();
+  });
+  jsonTree.addEventListener('click', (e) => {
+    const tog = e.target.closest('[data-tog]');
+    if (tog) {
+      const p = tog.dataset.tog;
+      if (jsonCollapsed.has(p)) jsonCollapsed.delete(p); else jsonCollapsed.add(p);
+      renderJsonTree(); return;
+    }
+    const kp = e.target.closest('[data-path]');
+    if (kp) {
+      const p = kp.dataset.path;
+      $('#json-path').textContent = p;
+      copyText(p, 'Path: ' + p);
+    }
+  });
+
+  /* ==================== TAB 2: DIFF (LCS) ==================== */
+  let diffMode = 'split';
+  let lastUnifiedPatch = '';
+
+  function normLine(s, ignWs, ignCase) {
+    let r = s;
+    if (ignWs) r = r.replace(/\s+/g, ' ').trim();
+    if (ignCase) r = r.toLowerCase();
+    return r;
+  }
+
+  function computeLcsOps(aLines, bLines, ignWs, ignCase) {
+    const A = aLines.map(l => normLine(l, ignWs, ignCase));
+    const B = bLines.map(l => normLine(l, ignWs, ignCase));
+    let start = 0;
+    while (start < A.length && start < B.length && A[start] === B[start]) start++;
+    let endA = A.length, endB = B.length;
+    while (endA > start && endB > start && A[endA - 1] === B[endB - 1]) { endA--; endB--; }
+    const ops = [];
+    for (let i = 0; i < start; i++) ops.push({ t: 'eq', a: aLines[i], b: bLines[i], ia: i + 1, ib: i + 1 });
+    const m = endA - start, n = endB - start;
+    if (m * n <= 1200000) {
+      // Exact DP LCS table
+      const cols = n + 1;
+      const dp = new Int32Array((m + 1) * cols);
+      for (let i = m - 1; i >= 0; i--) {
+        const ai = A[start + i];
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i * cols + j] = ai === B[start + j]
+            ? dp[(i + 1) * cols + (j + 1)] + 1
+            : Math.max(dp[(i + 1) * cols + j], dp[i * cols + (j + 1)]);
+        }
+      }
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (A[start + i] === B[start + j]) {
+          ops.push({ t: 'eq', a: aLines[start + i], b: bLines[start + j], ia: start + i + 1, ib: start + j + 1 });
+          i++; j++;
+        } else if (dp[(i + 1) * cols + j] >= dp[i * cols + (j + 1)]) {
+          ops.push({ t: 'del', a: aLines[start + i], ia: start + i + 1 }); i++;
+        } else {
+          ops.push({ t: 'add', b: bLines[start + j], ib: start + j + 1 }); j++;
+        }
+      }
+      while (i < m) { ops.push({ t: 'del', a: aLines[start + i], ia: start + i + 1 }); i++; }
+      while (j < n) { ops.push({ t: 'add', b: bLines[start + j], ib: start + j + 1 }); j++; }
+    } else {
+      // Safety fallback for huge inputs
+      for (let i = start; i < endA; i++) ops.push({ t: 'del', a: aLines[i], ia: i + 1 });
+      for (let j = start; j < endB; j++) ops.push({ t: 'add', b: bLines[j], ib: j + 1 });
+    }
+    for (let k = 0; k < aLines.length - endA; k++) {
+      ops.push({ t: 'eq', a: aLines[endA + k], b: bLines[endB + k], ia: endA + k + 1, ib: endB + k + 1 });
+    }
+    return ops;
+  }
+
+  function inlineCharDiff(a, b) {
+    if (a.length > 600 || b.length > 600) return [esc(a), esc(b)];
+    let p = 0;
+    while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    let sa = a.length, sb = b.length;
+    while (sa > p && sb > p && a[sa - 1] === b[sb - 1]) { sa--; sb--; }
+    const da = esc(a.slice(0, p)) + (sa > p ? `<span class="diff-hi-del">${esc(a.slice(p, sa))}</span>` : '') + esc(a.slice(sa));
+    const db = esc(b.slice(0, p)) + (sb > p ? `<span class="diff-hi-add">${esc(b.slice(p, sb))}</span>` : '') + esc(b.slice(sb));
+    return [da, db];
+  }
+
+  function buildUnified(ops, ctx = 3) {
+    const out = [];
+    let i = 0;
+    const isCh = (o) => o.t !== 'eq';
+    let patchLines = ['--- a/original', '+++ b/modified'];
+    while (i < ops.length) {
+      if (!isCh(ops[i])) { i++; continue; }
+      const s = Math.max(0, i - ctx);
+      let e = i;
+      while (e < ops.length) {
+        if (isCh(ops[e])) e++;
+        else {
+          let nextCh = e;
+          while (nextCh < ops.length && !isCh(ops[nextCh]) && nextCh - e <= ctx * 2) nextCh++;
+          if (nextCh < ops.length && isCh(ops[nextCh])) e = nextCh;
+          else { e = Math.min(ops.length, e + ctx); break; }
+        }
+      }
+      const slice = ops.slice(s, e);
+      const aStart = slice.find(o => o.ia != null)?.ia || 1;
+      const bStart = slice.find(o => o.ib != null)?.ib || 1;
+      const aCnt = slice.filter(o => o.t !== 'add').length;
+      const bCnt = slice.filter(o => o.t !== 'del').length;
+      const hdr = `@@ -${aStart},${aCnt} +${bStart},${bCnt} @@`;
+      out.push({ h: hdr }); patchLines.push(hdr);
+      for (const o of slice) {
+        out.push(o);
+        patchLines.push((o.t === 'add' ? '+' : o.t === 'del' ? '-' : ' ') + (o.t === 'add' ? o.b : o.a));
+      }
+      i = e;
+    }
+    return { rows: out, text: patchLines.length > 2 ? patchLines.join('\n') : '(no differences)' };
+  }
+
+  function renderDiff() {
+    const rawA = $('#diff-a').value.replace(/\r\n/g, '\n');
+    const rawB = $('#diff-b').value.replace(/\r\n/g, '\n');
+    const aLines = rawA === '' ? [] : rawA.split('\n');
+    const bLines = rawB === '' ? [] : rawB.split('\n');
+    $('#diff-a-meta').textContent = `${aLines.length} lines`;
+    $('#diff-b-meta').textContent = `${bLines.length} lines`;
+    const ops = computeLcsOps(aLines, bLines, $('#diff-ign-ws').checked, $('#diff-ign-case').checked);
+    let added = 0, removed = 0, eq = 0;
+    for (const o of ops) { if (o.t === 'add') added++; else if (o.t === 'del') removed++; else eq++; }
+    $('#diff-stat-add').textContent = `+${added}`;
+    $('#diff-stat-del').textContent = `-${removed}`;
+    $('#diff-stat-eq').textContent = `=${eq}`;
+    const uni = buildUnified(ops);
+    lastUnifiedPatch = uni.text;
+    const out = $('#diff-out');
+    if (!ops.length) { out.innerHTML = '<div class="pad muted">Enter text in A and B to compare.</div>'; return; }
+    if (diffMode === 'unified') {
+      if (!uni.rows.length) { out.innerHTML = '<div class="pad muted">No differences — files are identical.</div>'; return; }
+      out.innerHTML = uni.rows.map(o => {
+        if (o.h) return `<div class="diff-uni-row hunk">${esc(o.h)}</div>`;
+        const cls = o.t === 'add' ? 'diff-add add' : o.t === 'del' ? 'diff-del del' : '';
+        const sig = o.t === 'add' ? '+' : o.t === 'del' ? '-' : ' ';
+        const txt = o.t === 'add' ? o.b : o.a;
+        return `<div class="diff-uni-row ${cls}"><span class="uln">${o.ia ?? ''}</span><span class="uln">${o.ib ?? ''}</span><span class="usig">${sig}</span><span>${esc(txt)}</span></div>`;
+      }).join('');
+    } else {
+      // Pair consecutive del + add runs for side-by-side alignment + char highlight
+      let html = '<table class="diff-split">';
+      let i = 0;
+      while (i < ops.length) {
+        if (ops[i].t === 'eq') {
+          html += `<tr><td class="ln">${ops[i].ia}</td><td>${esc(ops[i].a)}</td><td class="ln mid">${ops[i].ib}</td><td>${esc(ops[i].b)}</td></tr>`;
+          i++; continue;
+        }
+        const dels = [], adds = [];
+        while (i < ops.length && ops[i].t === 'del') dels.push(ops[i++]);
+        while (i < ops.length && ops[i].t === 'add') adds.push(ops[i++]);
+        const max = Math.max(dels.length, adds.length);
+        for (let k = 0; k < max; k++) {
+          const d = dels[k], a = adds[k];
+          let dTxt = d ? esc(d.a) : '', aTxt = a ? esc(a.b) : '';
+          if (d && a) [dTxt, aTxt] = inlineCharDiff(d.a, a.b);
+          html += `<tr><td class="ln ${d ? 'diff-del' : 'diff-empty'}">${d ? d.ia : ''}</td><td class="${d ? 'diff-del' : 'diff-empty'}">${dTxt}</td><td class="ln mid ${a ? 'diff-add' : 'diff-empty'}">${a ? a.ib : ''}</td><td class="${a ? 'diff-add' : 'diff-empty'}">${aTxt}</td></tr>`;
+        }
+      }
+      html += '</table>';
+      out.innerHTML = html;
+    }
+  }
+  ['#diff-a', '#diff-b'].forEach(s => $(s).addEventListener('input', renderDiff));
+  ['#diff-ign-ws', '#diff-ign-case'].forEach(s => $(s).addEventListener('change', renderDiff));
+  $$('[data-dmode]').forEach(btn => btn.addEventListener('click', () => {
+    diffMode = btn.dataset.dmode;
+    $$('[data-dmode]').forEach(b => b.classList.toggle('active', b === btn));
+    renderDiff();
+  }));
+  $('#diff-swap').addEventListener('click', () => {
+    const t = $('#diff-a').value; $('#diff-a').value = $('#diff-b').value; $('#diff-b').value = t; renderDiff();
+  });
+  $('#diff-copy-uni').addEventListener('click', () => copyText(lastUnifiedPatch, 'Unified diff copied'));
+  $('#diff-clear').addEventListener('click', () => { $('#diff-a').value = ''; $('#diff-b').value = ''; renderDiff(); });
+  $('#diff-sample').addEventListener('click', () => {
+    $('#diff-a').value = `{\n  "format": "NV12",\n  "width": 640,\n  "height": 480,\n  "matrix": "BT.601",\n  "fps": 30,\n  "denoise": false\n}`;
+    $('#diff-b').value = `{\n  "format": "NV12",\n  "width": 1280,\n  "height": 720,\n  "matrix": "BT.709",\n  "fps": 30,\n  "denoise": true,\n  "hdr": "HLG"\n}`;
+    renderDiff();
+  });
+
+  /* ==================== TAB 3: REGEX ==================== */
+  const RX_PRESETS = [
+    { name: 'URL', pat: 'https?:\\/\\/[\\w.-]+(?::\\d+)?(?:\\/[^\\s"\'<>]*)?', flags: 'gi', sample: 'Visit https://forge.local:8080/api/v1?ok=1 or http://example.com/docs.' },
+    { name: 'Email', pat: '([\\w.+-]+)@([\\w-]+\\.[\\w.-]+)', flags: 'gi', sample: 'Contact ops@forge.dev, alice.chen+tag@studio.io or invalid@' },
+    { name: 'IPv4', pat: '\\b(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\b', flags: 'g', sample: 'Host 127.0.0.1, LAN 192.168.10.24, bad 999.1.2.3, mask 255.255.255.0' },
+    { name: 'SemVer', pat: 'v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?(?:\\+([0-9A-Za-z.-]+))?', flags: 'g', sample: 'Releases: 1.0.0, v2.4.12-beta.1+build42, 0.9.3-rc.2' },
+    { name: 'ISO Date', pat: '(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2}):(\\d{2}))?', flags: 'g', sample: 'Events: 2026-04-19T14:32:05Z and 2026-12-20 08:00:00' },
+    { name: 'Chinese', pat: '[\\u4e00-\\u9fff]+', flags: 'g', sample: 'FORGE // 器盒是一款离线开发工具箱 (Zero Bloat).' },
+    { name: 'Hex Color', pat: '#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b', flags: 'g', sample: 'Palette: #07090D, #55D6BE, #E8A849, #fff' },
+    { name: 'UUID', pat: '\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b', flags: 'g', sample: 'req=550e8400-e29b-41d4-a716-446655440000' }
+  ];
+  const rxPresetBar = $('#rx-presets');
+  RX_PRESETS.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'btn sm'; b.textContent = p.name;
+    b.addEventListener('click', () => {
+      $('#rx-pat').value = p.pat;
+      $$('#rx-flags .flag-btn').forEach(fb => fb.classList.toggle('active', p.flags.includes(fb.dataset.flag)));
+      if (!$('#rx-text').value.trim()) $('#rx-text').value = p.sample;
+      renderRegex();
+    });
+    rxPresetBar.appendChild(b);
+  });
+
+  function getRxFlags() {
+    return $$('#rx-flags .flag-btn.active').map(b => b.dataset.flag).join('');
+  }
+  function renderRegex() {
+    const pat = $('#rx-pat').value;
+    const text = $('#rx-text').value;
+    const flags = getRxFlags();
+    const errEl = $('#rx-err');
+    errEl.classList.remove('show');
+    $('#rx-len').textContent = `${text.length} chars`;
+    if (!pat) {
+      $('#rx-count').textContent = '0 matches'; $('#rx-count').className = 'pill';
+      $('#rx-preview').textContent = text;
+      $('#rx-table-wrap').innerHTML = '<div class="pad muted">Enter a pattern or click a preset above.</div>';
+      $('#rx-rep-out').textContent = text;
+      return;
+    }
+    let rx;
+    try { rx = new RegExp(pat, flags); }
+    catch (e) {
+      errEl.textContent = e.message; errEl.classList.add('show');
+      $('#rx-count').textContent = 'INVALID'; $('#rx-count').className = 'pill err';
+      $('#rx-preview').textContent = text;
+      return;
+    }
+    const matches = [];
+    const MAX = 1000;
+    let capped = false;
+    if (rx.global) {
+      rx.lastIndex = 0;
+      let m;
+      while ((m = rx.exec(text)) !== null) {
+        matches.push({ idx: m.index, len: m[0].length, full: m[0], groups: m.slice(1), named: m.groups || null });
+        if (m[0].length === 0) rx.lastIndex++;
+        if (matches.length >= MAX) { capped = true; break; }
+      }
+    } else {
+      const m = rx.exec(text);
+      if (m) matches.push({ idx: m.index, len: m[0].length, full: m[0], groups: m.slice(1), named: m.groups || null });
+    }
+    $('#rx-count').textContent = `${matches.length}${capped ? '+' : ''} match${matches.length === 1 ? '' : 'es'}`;
+    $('#rx-count').className = matches.length ? 'pill ok' : 'pill';
+
+    // Highlight preview safely
+    let html = '', cur = 0;
+    matches.forEach((m, i) => {
+      if (m.idx < cur) return;
+      html += esc(text.slice(cur, m.idx));
+      const cls = i % 2 === 0 ? 'rx-m0' : 'rx-m1';
+      html += `<span class="${cls}" title="Match #${i + 1} [${m.idx}, ${m.idx + m.len})">${m.len ? esc(m.full) : '∅'}</span>`;
+      cur = m.idx + m.len;
+    });
+    html += esc(text.slice(cur));
+    $('#rx-preview').innerHTML = html || '<span class="muted">(empty)</span>';
+
+    // Capture group table
+    if (!matches.length) {
+      $('#rx-table-wrap').innerHTML = '<div class="pad muted">No matches found.</div>';
+    } else {
+      const maxG = Math.max(0, ...matches.map(m => m.groups.length));
+      let thead = '<thead><tr><th>#</th><th>Range</th><th>Match</th>';
+      for (let g = 1; g <= maxG; g++) thead += `<th>$${g}</th>`;
+      const hasNamed = matches.some(m => m.named && Object.keys(m.named).length);
+      if (hasNamed) thead += '<th>Named</th>';
+      thead += '</tr></thead>';
+      const tbody = matches.map((m, i) => {
+        let row = `<tr class="click" data-rx-copy="${esc(m.full)}"><td>${i + 1}</td><td class="muted">[${m.idx},${m.idx + m.len})</td><td style="color:var(--cyan);">${esc(m.full || '∅')}</td>`;
+        for (let g = 0; g < maxG; g++) row += `<td class="${m.groups[g] === undefined ? 'muted' : ''}">${m.groups[g] === undefined ? '—' : esc(m.groups[g])}</td>`;
+        if (hasNamed) row += `<td class="muted">${m.named ? esc(JSON.stringify(m.named)) : '—'}</td>`;
+        return row + '</tr>';
+      }).join('');
+      $('#rx-table-wrap').innerHTML = `<table class="dt">${thead}<tbody>${tbody}</tbody></table>`;
+    }
+
+    // Replace preview
+    try { $('#rx-rep-out').textContent = text.replace(rx, $('#rx-rep').value); }
+    catch (e) { $('#rx-rep-out').textContent = 'Replace error: ' + e.message; }
+  }
+  $$('#rx-flags .flag-btn').forEach(b => b.addEventListener('click', () => { b.classList.toggle('active'); renderRegex(); }));
+  ['#rx-pat', '#rx-text', '#rx-rep'].forEach(s => $(s).addEventListener('input', renderRegex));
+  $('#rx-table-wrap').addEventListener('click', (e) => {
+    const tr = e.target.closest('tr[data-rx-copy]');
+    if (tr) copyText(tr.dataset.rxCopy, 'Match copied');
+  });
+  $('#rx-copy-rep').addEventListener('click', () => copyText($('#rx-rep-out').textContent, 'Replaced text copied'));
+  $('#rx-clear').addEventListener('click', () => { $('#rx-pat').value = ''; $('#rx-text').value = ''; $('#rx-rep').value = ''; renderRegex(); });
+  $('#rx-sample').addEventListener('click', () => {
+    $('#rx-pat').value = '([\\w.+-]+)@([\\w-]+\\.[\\w.-]+)';
+    $('#rx-text').value = 'Owner: dev@forge.local\nQA: qa.team+ci@studio.io\nMirror: ops@example.org';
+    $('#rx-rep').value = '$1 [at] $2';
+    renderRegex();
+  });
+
+  /* ==================== TAB 4: TIME & CRON ==================== */
+  let clockPaused = false;
+  function fmtLocalFull(d) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+  function fmtRel(msDiff) {
+    const abs = Math.abs(msDiff);
+    const s = Math.floor(abs / 1000);
+    if (s < 1) return 'now';
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    const parts = [];
+    if (d) parts.push(`${d}d`); if (h) parts.push(`${h}h`); if (m) parts.push(`${m}m`); if (parts.length < 2 && sec) parts.push(`${sec}s`);
+    const core = parts.slice(0, 3).join(' ');
+    return msDiff >= 0 ? `in ${core}` : `${core} ago`;
+  }
+  function isoWeek(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+    const yStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil((((t - yStart) / 86400000) + 1) / 7);
+  }
+  function dayOfYear(d) {
+    const start = new Date(d.getFullYear(), 0, 0);
+    return Math.floor(((d - start) + (start.getTimezoneOffset() - d.getTimezoneOffset()) * 60000) / 86400000);
+  }
+  function tzOffsetStr(d) {
+    const off = -d.getTimezoneOffset();
+    const sig = off >= 0 ? '+' : '-';
+    return `UTC${sig}${pad2(Math.floor(Math.abs(off) / 60))}:${pad2(Math.abs(off) % 60)}`;
+  }
+
+  function updateClock() {
+    if (clockPaused) return;
+    const now = new Date();
+    $('#clk-s').textContent = String(Math.floor(now.getTime() / 1000));
+    $('#clk-ms').textContent = String(now.getTime());
+    $('#clk-iso').textContent = now.toISOString();
+    $('#clk-loc').textContent = fmtLocalFull(now);
+  }
+  setInterval(() => {
+    if (activeTab === 'time') updateClock();
+    if (activeTab === 'encode' && encodeMode === 'jwt' && lastJwtPayload) renderJwtClaims(lastJwtPayload);
+  }, 1000);
+  $$('[data-copy-id]').forEach(el => el.addEventListener('click', () => copyText($('#' + el.dataset.copyId).textContent, 'Timestamp copied')));
+  $('#clk-toggle').addEventListener('click', () => {
+    clockPaused = !clockPaused;
+    $('#clk-state').textContent = clockPaused ? 'PAUSED' : 'LIVE';
+    if (!clockPaused) updateClock();
+  });
+
+  function parseTimestampInput(raw) {
+    const s = raw.trim();
+    if (!s) return null;
+    if (/^-?\d+(?:\.\d+)?$/.test(s)) {
+      const n = Number(s);
+      const absInt = String(Math.abs(Math.trunc(Number(s)))).length;
+      if (absInt >= 18) return { d: new Date(n / 1e6), unit: 'NS → MS' };
+      if (absInt >= 15) return { d: new Date(n / 1e3), unit: 'µS → MS' };
+      if (absInt >= 12) return { d: new Date(n), unit: 'MILLIS (ms)' };
+      return { d: new Date(n * 1000), unit: 'SECONDS (s)' };
+    }
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s) ? s.replace(' ', 'T') : s;
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return null;
+    return { d, unit: 'DATE STRING' };
+  }
+
+  function renderTimestamp() {
+    const res = parseTimestampInput($('#ts-in').value);
+    const out = $('#ts-out');
+    if (!res || Number.isNaN(res.d.getTime())) {
+      $('#ts-unit').textContent = $('#ts-in').value.trim() ? 'INVALID' : 'EMPTY';
+      $('#ts-unit').className = $('#ts-in').value.trim() ? 'pill err' : 'pill';
+      out.innerHTML = '<div class="pad muted">Enter Unix timestamp (s / ms / µs / ns) or ISO / local date string.</div>';
+      return;
+    }
+    const { d, unit } = res;
+    $('#ts-unit').textContent = unit; $('#ts-unit').className = 'pill ice';
+    const ms = d.getTime(), sec = Math.floor(ms / 1000);
+    const rows = [
+      ['Unix (s)', String(sec)],
+      ['Unix (ms)', String(ms)],
+      ['ISO 8601 UTC', d.toISOString()],
+      ['Local', `${fmtLocalFull(d)}.${String(d.getMilliseconds()).padStart(3, '0')} (${tzOffsetStr(d)})`],
+      ['RFC 2822', d.toUTCString()],
+      ['Relative', fmtRel(ms - Date.now())],
+      ['Weekday', d.toLocaleDateString('en-US', { weekday: 'long' })],
+      ['ISO Week / DOY', `W${pad2(isoWeek(d))} · Day ${dayOfYear(d)}`]
+    ];
+    out.innerHTML = rows.map(([k, v]) =>
+      `<div class="kv-row"><span class="kv-k">${k}</span><span class="kv-v">${esc(v)}</span><button class="btn sm" data-kv="${esc(v)}">Copy</button></div>`
+    ).join('');
+  }
+  $('#ts-in').addEventListener('input', renderTimestamp);
+  $('#ts-out').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kv]');
+    if (b) copyText(b.dataset.kv, 'Value copied');
+  });
+  $('#ts-now').addEventListener('click', () => { $('#ts-in').value = String(Math.floor(Date.now() / 1000)); renderTimestamp(); });
+  $('#ts-picker').addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    const d = new Date(e.target.value);
+    if (!Number.isNaN(d.getTime())) { $('#ts-in').value = String(Math.floor(d.getTime() / 1000)); renderTimestamp(); }
+  });
+  $$('[data-ts-preset]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.tsPreset; const now = new Date();
+    let t = now.getTime();
+    if (k === 'today') t = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    else if (k === '+1h') t += 3600000;
+    else if (k === '+1d') t += 86400000;
+    else if (k === '+7d') t += 7 * 86400000;
+    else if (k === 'epoch') t = 0;
+    $('#ts-in').value = String(Math.floor(t / 1000)); renderTimestamp();
+  }));
+
+  /* ---- Cron 5-field Parser & Next-8 Predictor ---- */
+  let cronTz = 'local';
+  const MONTHS = { JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12 };
+  const DOWS = { SUN:0,MON:1,TUE:2,WED:3,THU:4,FRI:5,SAT:6 };
+  const DOW_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  function parseCronField(tok, min, max, names, isDow) {
+    const set = new Set();
+    const isWild = tok === '*';
+    const parts = tok.split(',');
+    for (const rawPart of parts) {
+      let part = rawPart.trim().toUpperCase();
+      if (!part) throw new Error(`Empty segment in "${tok}"`);
+      let step = 1;
+      if (part.includes('/')) {
+        const sp = part.split('/');
+        if (sp.length !== 2 || !/^\d+$/.test(sp[1]) || +sp[1] <= 0) throw new Error(`Invalid step "${rawPart}"`);
+        part = sp[0]; step = +sp[1];
+      }
+      const mapVal = (s, keepSeven) => {
+        if (names && names[s] != null) return names[s];
+        if (!/^\d+$/.test(s)) throw new Error(`Invalid value "${s}"`);
+        let v = +s;
+        if (isDow && v === 7 && !keepSeven) v = 0;
+        return v;
+      };
+      let start, end;
+      if (part === '*') { start = min; end = max; }
+      else if (part.includes('-')) {
+        const rp = part.split('-');
+        if (rp.length !== 2) throw new Error(`Invalid range "${rawPart}"`);
+        start = mapVal(rp[0], isDow);
+        end = mapVal(rp[1], isDow);
+        if (start < min || end > (isDow ? 7 : max) || start > end) throw new Error(`Range out of bounds "${rawPart}"`);
+      } else {
+        start = mapVal(part, false);
+        if (start < min || start > max) throw new Error(`Value ${start} out of range [${min}..${max}]`);
+        end = rawPart.includes('/') ? max : start;
+      }
+      for (let v = start; v <= end; v += step) set.add(isDow && v === 7 ? 0 : v);
+    }
+    return { raw: tok, set, sorted: Array.from(set).sort((a, b) => a - b), isWild };
+  }
+
+  function parseCron(expr) {
+    const tokens = expr.trim().split(/\s+/);
+    if (tokens.length !== 5) throw new Error(`Expected 5 fields (min hour dom mon dow), got ${tokens.length}`);
+    return {
+      min: parseCronField(tokens[0], 0, 59, null, false),
+      hour: parseCronField(tokens[1], 0, 23, null, false),
+      dom: parseCronField(tokens[2], 1, 31, null, false),
+      mon: parseCronField(tokens[3], 1, 12, MONTHS, false),
+      dow: parseCronField(tokens[4], 0, 6, DOWS, true),
+      tokens
+    };
+  }
+
+  function describeCron(c) {
+    const min = c.min.raw.startsWith('*/') ? `every ${c.min.raw.slice(2)} min` : (c.min.isWild ? 'every minute' : `at min ${c.min.raw}`);
+    const hr = c.hour.isWild ? 'every hour' : `hour ${c.hour.raw}`;
+    const mon = c.mon.isWild ? '' : ` in month ${c.mon.raw}`;
+    let day = '';
+    if (!c.dom.isWild && !c.dow.isWild) day = `, DOM ${c.dom.raw} OR DOW ${c.dow.raw}`;
+    else if (!c.dom.isWild) day = `, day ${c.dom.raw}`;
+    else if (!c.dow.isWild) day = `, ${c.dow.sorted.map(d => DOW_NAMES[d]).join('/')}`;
+    return `Runs ${min}, ${hr}${day}${mon} (${cronTz === 'utc' ? 'UTC' : 'Local'}).`;
+  }
+
+  function nextCronRuns(c, fromDate, count = 8, useUtc = false) {
+    const runs = [];
+    const cur = new Date(fromDate.getTime());
+    if (useUtc) { cur.setUTCSeconds(0, 0); cur.setUTCMinutes(cur.getUTCMinutes() + 1); }
+    else { cur.setSeconds(0, 0); cur.setMinutes(cur.getMinutes() + 1); }
+    const maxYear = (useUtc ? cur.getUTCFullYear() : cur.getFullYear()) + 10;
+    const domMatch = (d) => c.dom.set.has(d);
+    const dowMatch = (w) => c.dow.set.has(w);
+    const dayOk = (dom, dow) => {
+      if (c.dom.isWild && c.dow.isWild) return true;
+      if (c.dom.isWild) return dowMatch(dow);
+      if (c.dow.isWild) return domMatch(dom);
+      return domMatch(dom) || dowMatch(dow); // standard Vixie OR semantics
+    };
+    let guard = 0;
+    while (runs.length < count && guard++ < 500000) {
+      const yr = useUtc ? cur.getUTCFullYear() : cur.getFullYear();
+      if (yr > maxYear) break;
+      const mon = (useUtc ? cur.getUTCMonth() : cur.getMonth()) + 1;
+      if (!c.mon.set.has(mon)) {
+        if (useUtc) { cur.setUTCMonth(mon, 1); cur.setUTCHours(0, 0, 0, 0); }
+        else { cur.setMonth(mon, 1); cur.setHours(0, 0, 0, 0); }
+        continue;
+      }
+      const dom = useUtc ? cur.getUTCDate() : cur.getDate();
+      const dow = useUtc ? cur.getUTCDay() : cur.getDay();
+      if (!dayOk(dom, dow)) {
+        if (useUtc) { cur.setUTCDate(dom + 1); cur.setUTCHours(0, 0, 0, 0); }
+        else { cur.setDate(dom + 1); cur.setHours(0, 0, 0, 0); }
+        continue;
+      }
+      const hr = useUtc ? cur.getUTCHours() : cur.getHours();
+      if (!c.hour.set.has(hr)) {
+        if (useUtc) { cur.setUTCHours(hr + 1, 0, 0, 0); }
+        else { cur.setHours(hr + 1, 0, 0, 0); }
+        continue;
+      }
+      const mn = useUtc ? cur.getUTCMinutes() : cur.getMinutes();
+      if (!c.min.set.has(mn)) {
+        if (useUtc) cur.setUTCMinutes(mn + 1, 0, 0);
+        else cur.setMinutes(mn + 1, 0, 0);
+        continue;
+      }
+      runs.push(new Date(cur.getTime()));
+      if (useUtc) cur.setUTCMinutes(mn + 1, 0, 0);
+      else cur.setMinutes(mn + 1, 0, 0);
+    }
+    return runs;
+  }
+
+  const CRON_PRESETS = [
+    ['5m', '*/5 * * * *'], ['Hourly', '0 * * * *'], ['09:00', '0 9 * * *'],
+    ['Workdays', '30 9 * * 1-5'], ['Mon', '0 0 * * MON'], ['1st', '0 8 1 * *'], ['Leap', '0 0 29 2 *']
+  ];
+  CRON_PRESETS.forEach(([lbl, expr]) => {
+    const b = document.createElement('button');
+    b.className = 'btn sm'; b.textContent = lbl; b.title = expr;
+    b.addEventListener('click', () => { $('#cron-in').value = expr; updateCron(); });
+    $('#cron-presets').appendChild(b);
+  });
+
+  function updateCron() {
+    const expr = $('#cron-in').value;
+    const toks = expr.trim().split(/\s+/);
+    const meta = [['MIN', '0–59'], ['HOUR', '0–23'], ['DOM', '1–31'], ['MON', '1–12'], ['DOW', '0–6 (7=Sun)']];
+    $('#cron-err').classList.remove('show');
+    try {
+      const c = parseCron(expr);
+      $('#cron-status').textContent = 'VALID'; $('#cron-status').className = 'pill ok';
+      $('#cron-desc').textContent = describeCron(c);
+      $('#cron-fields').innerHTML = meta.map(([lbl, rng], i) =>
+        `<div class="cf"><div class="cf-lbl">${lbl}</div><div class="cf-tok">${esc(c.tokens[i])}</div><div class="cf-rng">${rng}</div></div>`
+      ).join('');
+      const runs = nextCronRuns(c, new Date(), 8, cronTz === 'utc');
+      if (!runs.length) {
+        $('#cron-runs').innerHTML = '<div class="pad muted">No matching runs found within 10 years.</div>';
+      } else {
+        const nowMs = Date.now();
+        $('#cron-runs').innerHTML = `<table class="dt"><thead><tr><th>#</th><th>Timestamp (${cronTz.toUpperCase()})</th><th>Weekday</th><th>Countdown</th></tr></thead><tbody>` +
+          runs.map((d, i) => {
+            const ts = cronTz === 'utc' ? d.toISOString().replace('T', ' ').slice(0, 19) + 'Z' : fmtLocalFull(d);
+            const wd = cronTz === 'utc' ? DOW_NAMES[d.getUTCDay()] : DOW_NAMES[d.getDay()];
+            return `<tr class="click" data-cron-copy="${esc(ts)}"><td class="muted">${i + 1}</td><td style="color:var(--cyan);">${esc(ts)}</td><td>${wd}</td><td class="muted">${fmtRel(d.getTime() - nowMs)}</td></tr>`;
+          }).join('') + '</tbody></table>';
+      }
+    } catch (e) {
+      $('#cron-status').textContent = 'INVALID'; $('#cron-status').className = 'pill err';
+      $('#cron-desc').textContent = '';
+      $('#cron-err').textContent = e.message; $('#cron-err').classList.add('show');
+      $('#cron-fields').innerHTML = meta.map(([lbl, rng], i) =>
+        `<div class="cf err"><div class="cf-lbl">${lbl}</div><div class="cf-tok">${esc(toks[i] || '?')}</div><div class="cf-rng">${rng}</div></div>`
+      ).join('');
+      $('#cron-runs').innerHTML = '';
+    }
+  }
+  $('#cron-in').addEventListener('input', updateCron);
+  $('#cron-runs').addEventListener('click', (e) => {
+    const tr = e.target.closest('[data-cron-copy]');
+    if (tr) copyText(tr.dataset.cronCopy, 'Run timestamp copied');
+  });
+  $$('[data-ctz]').forEach(b => b.addEventListener('click', () => {
+    cronTz = b.dataset.ctz;
+    $$('[data-ctz]').forEach(x => x.classList.toggle('active', x === b));
+    updateCron();
+  }));
+
+  /* ==================== TAB 5: ENCODE / JWT / HASH ==================== */
+  let encodeMode = 'codec';
+  let hashFmt = 'hex';
+  let lastJwtPayload = null;
+
+  $$('[data-emode]').forEach(b => b.addEventListener('click', () => {
+    encodeMode = b.dataset.emode;
+    $$('[data-emode]').forEach(x => x.classList.toggle('active', x === b));
+    $('#emode-codec').style.display = encodeMode === 'codec' ? 'grid' : 'none';
+    $('#emode-jwt').style.display = encodeMode === 'jwt' ? 'flex' : 'none';
+    $('#emode-hash').style.display = encodeMode === 'hash' ? 'flex' : 'none';
+    if (encodeMode === 'jwt') renderJwt();
+    if (encodeMode === 'hash') renderHashes();
+  }));
+
+  function bytesToB64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64ToBytes(b64) {
+    const clean = b64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    const pad = clean.length % 4 ? '='.repeat(4 - (clean.length % 4)) : '';
+    const bin = atob(clean + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  const b64EncUtf8 = (s) => bytesToB64(utf8Enc.encode(s));
+  const b64DecUtf8 = (s) => utf8Dec.decode(b64ToBytes(s));
+  const b64UrlEnc = (s) => b64EncUtf8(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const htmlUnesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+
+  function runCodec(op) {
+    const v = $('#enc-in').value;
+    const labels = {
+      b64e: 'Base64 Encode (UTF-8)', b64d: 'Base64 Decode (UTF-8)',
+      b64urle: 'Base64URL Encode', b64urld: 'Base64URL Decode',
+      urle: 'encodeURIComponent', urld: 'decodeURIComponent',
+      urie: 'encodeURI', urid: 'decodeURI',
+      htmle: 'HTML Escape', htmld: 'HTML Unescape'
+    };
+    $('#enc-op-lbl').textContent = labels[op] || op;
+    try {
+      let out = '';
+      if (op === 'b64e') out = b64EncUtf8(v);
+      else if (op === 'b64d' || op === 'b64urld') out = b64DecUtf8(v);
+      else if (op === 'b64urle') out = b64UrlEnc(v);
+      else if (op === 'urle') out = encodeURIComponent(v);
+      else if (op === 'urld') out = decodeURIComponent(v);
+      else if (op === 'urie') out = encodeURI(v);
+      else if (op === 'urid') out = decodeURI(v);
+      else if (op === 'htmle') out = esc(v);
+      else if (op === 'htmld') out = htmlUnesc(v);
+      $('#enc-out').value = out;
+      $('#enc-out-bytes').textContent = `${byteLen(out)} B`;
+    } catch (e) {
+      $('#enc-out').value = 'ERROR: ' + e.message;
+      showToast(e.message, 'coral');
+    }
+  }
+  $('#enc-in').addEventListener('input', () => {
+    $('#enc-in-bytes').textContent = `${byteLen($('#enc-in').value)} UTF-8 bytes`;
+    runCodec('b64e');
+  });
+  $$('[data-op]').forEach(b => b.addEventListener('click', () => runCodec(b.dataset.op)));
+  $('#enc-swap').addEventListener('click', () => {
+    $('#enc-in').value = $('#enc-out').value;
+    $('#enc-in-bytes').textContent = `${byteLen($('#enc-in').value)} UTF-8 bytes`;
+  });
+  $('#enc-copy').addEventListener('click', () => copyText($('#enc-out').value, 'Output copied'));
+  $('#enc-clear').addEventListener('click', () => { $('#enc-in').value = ''; $('#enc-out').value = ''; $('#enc-in-bytes').textContent = '0 UTF-8 bytes'; $('#enc-out-bytes').textContent = '0 B'; });
+  $('#enc-sample').addEventListener('click', () => {
+    $('#enc-in').value = 'FORGE // 器盒 — Pure Offline UTF-8 🚀 <tag attr="1&2">';
+    $('#enc-in-bytes').textContent = `${byteLen($('#enc-in').value)} UTF-8 bytes`;
+    runCodec('b64e');
+  });
+
+  /* ---- JWT Decoder ---- */
+  function makeDemoJwt(expOffsetSec) {
+    const now = Math.floor(Date.now() / 1000);
+    const hdr = b64UrlEnc(JSON.stringify({ alg: 'HS256', typ: 'JWT', kid: 'forge-local-demo' }));
+    const pld = b64UrlEnc(JSON.stringify({
+      sub: 'usr_9042', name: 'Alex · 离线测试', iss: 'https://auth.forge.local',
+      scope: 'workbench:read plugins:manage', iat: now - 300, nbf: now - 300, exp: now + expOffsetSec
+    }));
+    const sig = b64UrlEnc('demo-signature-not-verified-offline');
+    return `${hdr}.${pld}.${sig}`;
+  }
+
+  function renderJwtClaims(payload) {
+    const badge = $('#jwt-exp-badge');
+    const claims = [];
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp === 'number') {
+      const diff = (payload.exp - nowSec) * 1000;
+      const valid = payload.exp > nowSec;
+      badge.textContent = valid ? `VALID · ${fmtRel(diff)}` : `EXPIRED · ${fmtRel(diff)}`;
+      badge.className = valid ? 'pill ok' : 'pill err';
+      claims.push(['exp', `${new Date(payload.exp * 1000).toISOString()} (${fmtRel(diff)})`, valid ? 'var(--cyan)' : 'var(--coral)']);
+    } else {
+      badge.textContent = 'NO EXP CLAIM'; badge.className = 'pill warn';
+    }
+    if (typeof payload.nbf === 'number') claims.push(['nbf', new Date(payload.nbf * 1000).toISOString(), payload.nbf > nowSec ? 'var(--amber)' : 'var(--ink)']);
+    if (typeof payload.iat === 'number') claims.push(['iat', `${new Date(payload.iat * 1000).toISOString()} (${fmtRel((payload.iat - nowSec) * 1000)})`, 'var(--ink)']);
+    if (payload.iss) claims.push(['iss', String(payload.iss), 'var(--ice)']);
+    if (payload.sub) claims.push(['sub', String(payload.sub), 'var(--ink)']);
+    $('#jwt-claims').innerHTML = claims.length
+      ? claims.map(([k, v, c]) => `<div class="kv-row" style="grid-template-columns:60px 1fr;"><span class="kv-k">${k}</span><span class="kv-v" style="color:${c};">${esc(v)}</span></div>`).join('')
+      : '<div class="pad muted">No standard time claims (iat/nbf/exp).</div>';
+  }
+
+  function renderJwt() {
+    const tok = $('#jwt-in').value.trim();
+    const errEl = $('#jwt-err'); errEl.classList.remove('show');
+    lastJwtPayload = null;
+    if (!tok) {
+      $('#jwt-header').textContent = ''; $('#jwt-payload').textContent = ''; $('#jwt-sig').textContent = '';
+      $('#jwt-sig-len').textContent = '0 B'; $('#jwt-claims').innerHTML = '';
+      $('#jwt-exp-badge').textContent = 'WAITING'; $('#jwt-exp-badge').className = 'pill';
+      return;
+    }
+    const parts = tok.split('.');
+    if (parts.length !== 3) {
+      errEl.textContent = `Invalid JWT format: expected 3 dot-separated segments, got ${parts.length}.`;
+      errEl.classList.add('show');
+      $('#jwt-exp-badge').textContent = 'MALFORMED'; $('#jwt-exp-badge').className = 'pill err';
+      return;
+    }
+    try {
+      const header = JSON.parse(b64DecUtf8(parts[0]));
+      const payload = JSON.parse(b64DecUtf8(parts[1]));
+      lastJwtPayload = payload;
+      $('#jwt-header').textContent = JSON.stringify(header, null, 2);
+      $('#jwt-payload').textContent = JSON.stringify(payload, null, 2);
+      let sigHex = '(empty)';
+      let sigBytes = 0;
+      if (parts[2]) {
+        const b = b64ToBytes(parts[2]);
+        sigBytes = b.length;
+        sigHex = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(' ');
+      }
+      $('#jwt-sig-len').textContent = `${sigBytes} B`;
+      $('#jwt-sig').textContent = `${parts[2]}\n\nhex: ${sigHex}`;
+      renderJwtClaims(payload);
+      if (String(header.alg || '').toLowerCase() === 'none') {
+        errEl.textContent = 'Security warning: header.alg is "none" (unsigned token).';
+        errEl.classList.add('show');
+      }
+    } catch (e) {
+      errEl.textContent = 'Decode error: ' + e.message;
+      errEl.classList.add('show');
+      $('#jwt-exp-badge').textContent = 'ERR'; $('#jwt-exp-badge').className = 'pill err';
+    }
+  }
+  $('#jwt-in').addEventListener('input', renderJwt);
+  $('#jwt-sample').addEventListener('click', () => { $('#jwt-in').value = makeDemoJwt(7200); renderJwt(); });
+  $('#jwt-sample-exp').addEventListener('click', () => { $('#jwt-in').value = makeDemoJwt(-3900); renderJwt(); });
+  $('#jwt-clear').addEventListener('click', () => { $('#jwt-in').value = ''; renderJwt(); });
+  $('#jwt-copy-h').addEventListener('click', () => copyText($('#jwt-header').textContent, 'Header copied'));
+  $('#jwt-copy-p').addEventListener('click', () => copyText($('#jwt-payload').textContent, 'Payload copied'));
+
+  /* ---- Hashes (crypto.subtle + pure-JS SHA-256 fallback) ---- */
+  function sha256Pure(bytes) {
+    const K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+    const l = bytes.length, padLen = ((l + 9 + 63) & ~63);
+    const m = new Uint8Array(padLen); m.set(bytes); m[l] = 0x80;
+    const dv = new DataView(m.buffer);
+    dv.setUint32(padLen - 8, Math.floor((l * 8) / 4294967296), false);
+    dv.setUint32(padLen - 4, (l * 8) >>> 0, false);
+    const w = new Uint32Array(64);
+    const rr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < padLen; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+      for (let j = 16; j < 64; j++) {
+        const s0 = rr(w[j-15],7) ^ rr(w[j-15],18) ^ (w[j-15] >>> 3);
+        const s1 = rr(w[j-2],17) ^ rr(w[j-2],19) ^ (w[j-2] >>> 10);
+        w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+      }
+      let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+      for (let j = 0; j < 64; j++) {
+        const S1 = rr(e,6) ^ rr(e,11) ^ rr(e,25);
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + K[j] + w[j]) >>> 0;
+        const S0 = rr(a,2) ^ rr(a,13) ^ rr(a,22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+      h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+    }
+    const out = new Uint8Array(32), odv = new DataView(out.buffer);
+    [h0,h1,h2,h3,h4,h5,h6,h7].forEach((x, idx) => odv.setUint32(idx * 4, x, false));
+    return out;
+  }
+
+  function formatDigest(bytes) {
+    if (hashFmt === 'b64') return bytesToB64(bytes);
+    const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashFmt === 'HEX' ? hex.toUpperCase() : hex;
+  }
+
+  let hashSeq = 0;
+  async function renderHashes() {
+    const seq = ++hashSeq;
+    const text = $('#hash-in').value;
+    const bytes = utf8Enc.encode(text);
+    $('#hash-meta').textContent = `${bytes.length} UTF-8 bytes`;
+    const algs = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
+    const useSubtle = !!(window.crypto && window.crypto.subtle);
+    $('#hash-engine').textContent = useSubtle ? 'WebCrypto crypto.subtle' : 'JS fallback (SHA-256)';
+    const rows = [];
+    for (const alg of algs) {
+      let digest;
+      if (useSubtle) {
+        try { digest = new Uint8Array(await window.crypto.subtle.digest(alg, bytes)); }
+        catch { digest = alg === 'SHA-256' ? sha256Pure(bytes) : null; }
+      } else if (alg === 'SHA-256') {
+        digest = sha256Pure(bytes);
+      }
+      if (seq !== hashSeq) return;
+      if (digest) rows.push([alg, formatDigest(digest)]);
+      else rows.push([alg, '(unavailable in insecure context)']);
+    }
+    $('#hash-out').innerHTML = rows.map(([alg, val]) =>
+      `<div class="hash-row"><span class="hash-alg">${alg}</span><span class="hash-val">${esc(val)}</span><button class="btn sm" data-hcopy="${esc(val)}">Copy</button></div>`
+    ).join('');
+  }
+  $('#hash-in').addEventListener('input', renderHashes);
+  $$('[data-hfmt]').forEach(b => b.addEventListener('click', () => {
+    hashFmt = b.dataset.hfmt;
+    $$('[data-hfmt]').forEach(x => x.classList.toggle('active', x === b));
+    renderHashes();
+  }));
+  $('#hash-out').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hcopy]');
+    if (b) copyText(b.dataset.hcopy, 'Digest copied');
+  });
+  $('#hash-sample').addEventListener('click', () => { $('#hash-in').value = 'FORGE'; renderHashes(); });
+  $('#hash-clear').addEventListener('click', () => { $('#hash-in').value = ''; renderHashes(); });
+
+  /* ==================== TAB 6: ENCODING & EOL ==================== */
+  let eolView = 'inv';
+  let eolRawBytes = null;
+  let eolHasBom = false;
+  let eolBomLabel = 'NONE';
+  let eolInvalidUtf8 = 0;
+
+  function detectBom(u8) {
+    if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return { label: 'UTF-8 BOM', len: 3, dec: 'utf-8' };
+    if (u8.length >= 4 && u8[0] === 0x00 && u8[1] === 0x00 && u8[2] === 0xFE && u8[3] === 0xFF) return { label: 'UTF-32 BE', len: 4, dec: null };
+    if (u8.length >= 4 && u8[0] === 0xFF && u8[1] === 0xFE && u8[2] === 0x00 && u8[3] === 0x00) return { label: 'UTF-32 LE', len: 4, dec: null };
+    if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) return { label: 'UTF-16 LE', len: 2, dec: 'utf-16le' };
+    if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) return { label: 'UTF-16 BE', len: 2, dec: 'utf-16be' };
+    return { label: 'NONE', len: 0, dec: 'utf-8' };
+  }
+
+  function inspectEncoding() {
+    const text = $('#eol-in').value;
+    let crlf = 0, lf = 0, cr = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (c === 13) { if (text.charCodeAt(i + 1) === 10) { crlf++; i++; } else cr++; }
+      else if (c === 10) lf++;
+    }
+    const verdict = (!crlf && !lf && !cr) ? (text ? 'SINGLE LINE' : 'EMPTY')
+      : ([crlf > 0, lf > 0, cr > 0].filter(Boolean).length > 1 ? 'MIXED EOL'
+      : (crlf ? 'PURE CRLF' : lf ? 'PURE LF' : 'PURE CR'));
+    const vEl = $('#eol-verdict');
+    vEl.textContent = verdict;
+    vEl.className = 'kpi-val ' + (verdict === 'MIXED EOL' || verdict === 'PURE CR' ? 'coral' : verdict === 'PURE CRLF' ? 'amber' : verdict === 'PURE LF' ? 'accent' : '');
+    $('#eol-counts').textContent = `${crlf} / ${lf} / ${cr}`;
+    const hasStrBom = text.charCodeAt(0) === 0xFEFF;
+    const bomTxt = eolBomLabel !== 'NONE' ? eolBomLabel : (hasStrBom ? 'U+FEFF BOM' : 'NO BOM');
+    $('#eol-bom').textContent = bomTxt;
+    const cps = Array.from(text);
+    const bytes = byteLen(text);
+    $('#eol-bytes').textContent = `${bytes} B (${cps.length})`;
+    const lineCount = text ? (crlf + lf + cr + 1) : 0;
+    $('#eol-lines').textContent = `${lineCount} lines · ${text.length} UTF-16`;
+    $('#eol-raw-info').textContent = eolInvalidUtf8 ? `⚠ invalid UTF-8 detected` : `UTF-8 clean · BOM: ${bomTxt}`;
+
+    const invMap = new Map();
+    const nonAsciiMap = new Map();
+    let nonAsciiCnt = 0, cjkCnt = 0, invCnt = 0;
+    const CTRL_NAMES = { 0:'NUL', 7:'BEL', 8:'BS', 9:'TAB', 11:'VT', 12:'FF', 27:'ESC', 127:'DEL', 160:'NBSP', 8203:'ZWSP', 8204:'ZWNJ', 8205:'ZWJ', 8232:'LS', 8233:'PS', 65279:'BOM/ZWNBSP' };
+    let ln = 1, col = 1;
+    for (let idx = 0; idx < cps.length; idx++) {
+      const ch = cps[idx];
+      const cp = ch.codePointAt(0);
+      if (cp === 13) { if (cps[idx + 1] === '\n') idx++; ln++; col = 1; continue; }
+      if (cp === 10) { ln++; col = 1; continue; }
+      const isInv = (cp < 32 && cp !== 9) || cp === 127 || cp === 0xA0 || cp === 0x200B || cp === 0x200C || cp === 0x200D || cp === 0x2028 || cp === 0x2029 || cp === 0xFEFF;
+      if (isInv || cp === 9) {
+        if (isInv) invCnt++;
+        const k = cp;
+        if (!invMap.has(k)) invMap.set(k, { cp, name: CTRL_NAMES[cp] || 'CTRL', count: 0, locs: [] });
+        const rec = invMap.get(k); rec.count++; if (rec.locs.length < 5) rec.locs.push(`${ln}:${col}`);
+      }
+      if (cp > 127) {
+        nonAsciiCnt++;
+        if ((cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0x3400 && cp <= 0x4DBF)) cjkCnt++;
+        if (!nonAsciiMap.has(ch)) nonAsciiMap.set(ch, { ch, cp, count: 0 });
+        nonAsciiMap.get(ch).count++;
+      }
+      col++;
+    }
+    $('#eol-nonascii').textContent = `${nonAsciiCnt} / ${cjkCnt}`;
+    const invEl = $('#eol-inv-count');
+    invEl.textContent = String(invCnt);
+    invEl.className = 'kpi-val ' + (invCnt ? 'coral' : 'accent');
+
+    // Visual map (cap at 30k chars for responsiveness)
+    const slice = text.slice(0, 30000);
+    let vis = '';
+    for (let i = 0; i < slice.length; i++) {
+      const c = slice.charCodeAt(i);
+      if (c === 13 && slice.charCodeAt(i + 1) === 10) { vis += '<span class="mk-crlf">␍↵</span>\n'; i++; }
+      else if (c === 13) vis += '<span class="mk-cr">␍</span>\n';
+      else if (c === 10) vis += '<span class="mk-lf">↵</span>\n';
+      else if (c === 9) vis += '<span class="mk-tab">→\t</span>';
+      else if (c === 32) vis += '<span class="mk-sp">·</span>';
+      else if ((c < 32) || c === 127 || c === 0xA0 || c === 0x200B || c === 0x200C || c === 0x200D || c === 0xFEFF) {
+        vis += `<span class="mk-inv">U+${c.toString(16).toUpperCase().padStart(4, '0')}</span>`;
+      } else {
+        vis += esc(slice[i]);
+      }
+    }
+    if (text.length > 30000) vis += `\n<span class="muted">… preview truncated at 30,000 chars</span>`;
+    $('#eol-vis').innerHTML = vis || '<span class="muted">Visual EOL / whitespace overlay appears here.</span>';
+
+    // Findings table
+    const fEl = $('#eol-findings');
+    if (eolView === 'inv') {
+      const rows = Array.from(invMap.values()).sort((a, b) => a.cp - b.cp);
+      if (!rows.length) { fEl.innerHTML = '<div class="pad muted">Clean — no tabs, control characters, or invisible markers found.</div>'; }
+      else {
+        fEl.innerHTML = '<table class="dt"><thead><tr><th>Code</th><th>Name</th><th>Count</th><th>Sample Ln:Col</th></tr></thead><tbody>' +
+          rows.map(r => `<tr><td style="color:${r.cp === 9 ? 'var(--ice)' : 'var(--coral)'};">U+${r.cp.toString(16).toUpperCase().padStart(4, '0')}</td><td>${r.name}</td><td>${r.count}</td><td class="muted">${r.locs.join(', ')}${r.count > 5 ? '…' : ''}</td></tr>`).join('') +
+          '</tbody></table>';
+      }
+    } else {
+      const rows = Array.from(nonAsciiMap.values()).sort((a, b) => b.count - a.count).slice(0, 200);
+      if (!rows.length) { fEl.innerHTML = '<div class="pad muted">Pure ASCII text (0x00–0x7F).</div>'; }
+      else {
+        fEl.innerHTML = '<table class="dt"><thead><tr><th>Char</th><th>Code</th><th>UTF-8 Hex</th><th>Count</th></tr></thead><tbody>' +
+          rows.map(r => {
+            const hex = Array.from(utf8Enc.encode(r.ch)).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+            return `<tr><td style="color:var(--cyan);font-size:13px;">${esc(r.ch)}</td><td>U+${r.cp.toString(16).toUpperCase().padStart(4, '0')}</td><td class="muted">${hex}</td><td>${r.count}</td></tr>`;
+          }).join('') + '</tbody></table>';
+      }
+    }
+  }
+
+  async function loadEolFile(file) {
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    eolRawBytes = u8;
+    const bom = detectBom(u8);
+    eolBomLabel = bom.label; eolHasBom = bom.len > 0;
+    eolInvalidUtf8 = 0;
+    let decoded = '';
+    if (bom.dec === 'utf-8') {
+      try { decoded = new TextDecoder('utf-8', { fatal: true }).decode(u8.subarray(bom.len)); }
+      catch { eolInvalidUtf8 = 1; decoded = new TextDecoder('utf-8', { fatal: false }).decode(u8.subarray(bom.len)); }
+    } else if (bom.dec) {
+      decoded = new TextDecoder(bom.dec).decode(u8.subarray(bom.len));
+    } else {
+      decoded = utf8Dec.decode(u8.subarray(bom.len));
+    }
+    $('#eol-fname').textContent = `${file.name} (${fmtBytes(u8.length)})`;
+    $('#eol-in').value = decoded;
+    inspectEncoding();
+    showToast(`Loaded ${file.name}`, 'cyan');
+  }
+
+  $('#eol-in').addEventListener('input', () => { eolRawBytes = null; eolBomLabel = 'NONE'; eolInvalidUtf8 = 0; $('#eol-fname').textContent = 'pasted buffer'; inspectEncoding(); });
+  $('#eol-file').addEventListener('change', (e) => { if (e.target.files[0]) loadEolFile(e.target.files[0]); });
+  const eolDrop = $('#eol-drop');
+  ['dragenter', 'dragover'].forEach(ev => eolDrop.addEventListener(ev, (e) => { e.preventDefault(); eolDrop.classList.add('drop-over'); }));
+  ['dragleave', 'drop'].forEach(ev => eolDrop.addEventListener(ev, (e) => { e.preventDefault(); eolDrop.classList.remove('drop-over'); }));
+  eolDrop.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) loadEolFile(e.dataTransfer.files[0]); });
+  $$('[data-eview]').forEach(b => b.addEventListener('click', () => {
+    eolView = b.dataset.eview;
+    $$('[data-eview]').forEach(x => x.classList.toggle('active', x === b));
+    inspectEncoding();
+  }));
+  $('#eol-to-lf').addEventListener('click', () => { $('#eol-in').value = $('#eol-in').value.replace(/\r\n|\r/g, '\n'); inspectEncoding(); showToast('Converted to LF (\\n)', 'cyan'); });
+  $('#eol-to-crlf').addEventListener('click', () => { $('#eol-in').value = $('#eol-in').value.replace(/\r\n|\r/g, '\n').replace(/\n/g, '\r\n'); inspectEncoding(); showToast('Converted to CRLF (\\r\\n)', 'amber'); });
+  $('#eol-strip-bom').addEventListener('click', () => {
+    $('#eol-in').value = $('#eol-in').value.replace(/^\uFEFF/, '');
+    eolBomLabel = 'NONE'; eolHasBom = false; inspectEncoding(); showToast('BOM stripped', 'cyan');
+  });
+  $('#eol-trim-ws').addEventListener('click', () => {
+    $('#eol-in').value = $('#eol-in').value.replace(/[ \t]+(?=\r?\n|$)/g, '');
+    inspectEncoding(); showToast('Trimmed trailing whitespace', 'cyan');
+  });
+  $('#eol-strip-inv').addEventListener('click', () => {
+    $('#eol-in').value = $('#eol-in').value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\uFEFF]/g, '');
+    inspectEncoding(); showToast('Stripped invisible/control chars', 'cyan');
+  });
+  $('#eol-tab2').addEventListener('click', () => { $('#eol-in').value = $('#eol-in').value.replace(/\t/g, '  '); inspectEncoding(); showToast('Tabs → 2 spaces', 'cyan'); });
+  $('#eol-tab4').addEventListener('click', () => { $('#eol-in').value = $('#eol-in').value.replace(/\t/g, '    '); inspectEncoding(); showToast('Tabs → 4 spaces', 'cyan'); });
+  $('#eol-copy').addEventListener('click', () => copyText($('#eol-in').value, 'Text copied'));
+  $('#eol-clear').addEventListener('click', () => { $('#eol-in').value = ''; eolBomLabel = 'NONE'; eolInvalidUtf8 = 0; $('#eol-fname').textContent = 'pasted buffer'; inspectEncoding(); });
+  $('#eol-sample').addEventListener('click', () => {
+    $('#eol-in').value = '\uFEFF#!/usr/bin/env bash\r\n# Mixed EOL + 器盒 + invisible\u200B demo\necho "hello"\t  \r\nprintf "NBSP:\u00A0ok"\r';
+    eolBomLabel = 'NONE'; $('#eol-fname').textContent = 'sample_mixed.sh'; inspectEncoding();
+  });
+
+  /* ==================== Init & FORGE Bridge ==================== */
+  async function init() {
+    if (hasForge()) {
+      try {
+        await window.forge.ready();
+        window.forge.on && window.forge.on('theme', (t) => {
+          document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+        });
+      } catch {}
+    }
+    const savedTab = await store.get('active_tab', 'json');
+    // Pre-populate realistic defaults so every tab opens alive
+    $('#json-sample').click();
+    $('#diff-sample').click();
+    $('#rx-sample').click();
+    $('#ts-in').value = String(Math.floor(Date.now() / 1000));
+    renderTimestamp(); updateClock(); updateCron();
+    $('#enc-sample').click();
+    $('#jwt-in').value = makeDemoJwt(7200);
+    $('#hash-in').value = 'FORGE';
+    $('#eol-sample').click();
+    setTab(savedTab);
+  }
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# Rust build outputs (Cargo.lock is intentionally tracked for reproducible builds)
+target/
+
+# Plugin packaging outputs
+dist-plugins/
+*.forge-plugin.zip
+
+# Local plugin runtime data, forked engine binaries, model weights, and personal transcripts
+plugins/*/data/
+plugins/stt/engine/src/
+models/
+2026/
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Temporary and backup files
+*.bak
+*.log
+*.tmp
+tmp_*
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node / editor local files
+node_modules/
+.env
+.env.local
+.vscode/
+.idea/

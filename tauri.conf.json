@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FORGE",
+  "version": "0.1.0",
+  "identifier": "com.kzzz3.forge",
+  "build": {
+    "frontendDist": "./ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "FORGE // 器盒",
+        "width": 1260,
+        "height": 840,
+        "minWidth": 980,
+        "minHeight": 640,
+        "resizable": true,
+        "center": true,
+        "backgroundColor": "#07090D"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' http://forge-plugin.localhost forge-plugin: http://127.0.0.1:* data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://forge-plugin.localhost forge-plugin:; style-src 'self' 'unsafe-inline' http://forge-plugin.localhost forge-plugin:; img-src 'self' http://forge-plugin.localhost forge-plugin: http://127.0.0.1:* data: blob: https:; font-src 'self' data: http://forge-plugin.localhost forge-plugin:; connect-src 'self' http://forge-plugin.localhost forge-plugin: http://127.0.0.1:* ws://127.0.0.1:*; frame-src 'self' http://forge-plugin.localhost forge-plugin: http://127.0.0.1:*"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": [
+      "plugins"
+    ]
+  }
+}

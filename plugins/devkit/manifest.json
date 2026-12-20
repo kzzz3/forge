@@ -1,0 +1,18 @@
+{
+  "manifest_version": 1,
+  "id": "devkit",
+  "name": "DevKit",
+  "zh": "离线瑞士军刀",
+  "version": "1.0.0",
+  "type": "ui",
+  "category": "dev",
+  "description": "Offline JSON, LCS Diff, Regex, Timestamp & Cron predictor, Base64/JWT/Hash & EOL/Encoding inspector.",
+  "icon": "wrench",
+  "accent": "#55D6BE",
+  "platforms": ["windows", "macos", "linux"],
+  "default_enabled": true,
+  "default_autostart": false,
+  "permissions": ["clipboard", "storage", "toast"],
+  "entry": "ui/index.html",
+  "settings_schema": []
+}

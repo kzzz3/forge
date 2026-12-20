@@ -1,0 +1,17 @@
+{
+  "manifest_version": 1,
+  "id": "prism",
+  "name": "PRISM",
+  "zh": "折光纪元",
+  "version": "1.0.0",
+  "type": "ui",
+  "category": "creative",
+  "description": "Optional standalone optical showcase plugin — zero-dependency interactive visual instrument (disabled by default).",
+  "icon": "prism",
+  "accent": "#E8A849",
+  "platforms": ["windows", "macos", "linux"],
+  "default_enabled": false,
+  "default_autostart": false,
+  "permissions": [],
+  "entry": "ui/index.html"
+}

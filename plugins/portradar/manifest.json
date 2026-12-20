@@ -1,0 +1,26 @@
+{
+  "manifest_version": 1,
+  "id": "portradar",
+  "name": "PortRadar",
+  "zh": "端口雷达",
+  "version": "1.0.0",
+  "type": "ui",
+  "category": "ops",
+  "description": "Live listening ports table with instant filtering, auto-refresh intervals, clipboard copy, and safe inline-confirmed process kill.",
+  "icon": "radio",
+  "accent": "#E8A849",
+  "platforms": ["windows", "macos", "linux"],
+  "default_enabled": true,
+  "default_autostart": false,
+  "permissions": ["clipboard", "storage", "toast", "port_radar"],
+  "entry": "ui/index.html",
+  "settings_schema": [
+    {
+      "key": "default_refresh",
+      "label": "Auto Refresh / 自动刷新 (0/3/10s)",
+      "type": "select",
+      "default": "0",
+      "options": ["0", "3", "10"]
+    }
+  ]
+}

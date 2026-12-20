@@ -1,0 +1,99 @@
+{
+  "manifest_version": 1,
+  "id": "stt",
+  "name": "STT Studio",
+  "zh": "离线语音",
+  "version": "1.0.0",
+  "type": "service",
+  "category": "voice",
+  "description": "Non-destructive CapsWriter-Offline supervisor with single-entry lifecycle, dictation history, hotword backups, redacted LLM roles, and per-window profile rules.",
+  "icon": "mic",
+  "accent": "#E8A849",
+  "platforms": ["windows", "macos", "linux"],
+  "default_enabled": false,
+  "default_autostart": false,
+  "permissions": ["storage", "clipboard", "toast", "service_proxy", "open_path"],
+  "entry": "ui/index.html",
+  "service": {
+    "command": {
+      "windows": [
+        "python",
+        "engine/supervisor.py",
+        "--port",
+        "16018",
+        "--data-dir",
+        "${DATA_DIR}",
+        "--engine-dir",
+        "${SETTING:engine_dir}"
+      ],
+      "macos": [
+        "python3",
+        "engine/supervisor.py",
+        "--port",
+        "16018",
+        "--data-dir",
+        "${DATA_DIR}",
+        "--engine-dir",
+        "${SETTING:engine_dir}"
+      ],
+      "linux": [
+        "python3",
+        "engine/supervisor.py",
+        "--port",
+        "16018",
+        "--data-dir",
+        "${DATA_DIR}",
+        "--engine-dir",
+        "${SETTING:engine_dir}"
+      ]
+    },
+    "cwd": ".",
+    "health_url": "http://127.0.0.1:16018/api/health",
+    "port": 16018,
+    "auto_restart": false,
+    "env": {
+      "PYTHONIOENCODING": "utf-8",
+      "STT_AUTOSTART_ENGINE": "${SETTING:autostart_engine}",
+      "STT_HIDE_CONSOLE": "${SETTING:hide_console}",
+      "STT_LAN_ACCESS": "${SETTING:lan_access}",
+      "STT_WINDOW_RULES": "${SETTING:window_rules_enabled}"
+    }
+  },
+  "settings_schema": [
+    {
+      "key": "engine_dir",
+      "label": "Engine Dir / 引擎目录",
+      "type": "text",
+      "default": "",
+      "description": "Path to CapsWriter-Offline (auto-detected if left empty, including plugins/stt/engine/src)."
+    },
+    {
+      "key": "autostart_engine",
+      "label": "Auto-launch Engine / 启用时自动启动引擎",
+      "type": "toggle",
+      "default": true,
+      "description": "Automatically start Server & Client when this plugin is enabled (never duplicates already-running instances)."
+    },
+    {
+      "key": "hide_console",
+      "label": "Hide Console / 隐藏控制台窗口",
+      "type": "toggle",
+      "default": true,
+      "description": "Launch CapsWriter-Offline processes without console windows on Windows."
+    },
+    {
+      "key": "lan_access",
+      "label": "LAN Access / 允许局域网访问",
+      "type": "toggle",
+      "default": false,
+      "description": "Preference flag for CapsWriter server binding; this supervisor API always remains strictly loopback (127.0.0.1)."
+    },
+    {
+      "key": "window_rules_enabled",
+      "label": "Window Rules / 窗口场景规则",
+      "type": "toggle",
+      "default": true,
+      "description": "Enable per-window profile rules stored in window_rules.json for forked CapsWriter hooks."
+    }
+  ]
+}

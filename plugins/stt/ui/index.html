@@ -1071,11 +1071,16 @@
         const params = { method: method, path: path };
         if (body !== undefined) params.body = body;
         const res = await window.forge.call("service.request", params);
-        // Handle hosts that return either raw JSON body or wrapped { status, body } / { data }
-        if (res && typeof res === "object" && "status" in res && ("body" in res || "data" in res)) {
-          const payload = res.body !== undefined ? res.body : res.data;
-          const parsed = typeof payload === "string" ? safeJsonParse(payload) : payload;
-          if (res.status >= 400) {
+        // Handle hosts that return either raw JSON body or wrapped { ok, status, json, text } / { status, body } / { data }
+        if (res && typeof res === "object" && "status" in res && ("json" in res || "text" in res || "body" in res || "data" in res)) {
+          let parsed = null;
+          if ("json" in res && res.json !== null && res.json !== undefined) {
+            parsed = res.json;
+          } else {
+            const payload = res.body !== undefined ? res.body : (res.data !== undefined ? res.data : res.text);
+            parsed = typeof payload === "string" ? safeJsonParse(payload) : payload;
+          }
+          if (res.status >= 400 || res.ok === false) {
             throw new Error((parsed && parsed.error) || ("HTTP " + res.status));
           }
           return parsed;

@@ -2074,11 +2074,14 @@ def main() -> int:
     autostart_engine = (not args.no_autostart) and parse_bool_env("STT_AUTOSTART_ENGINE", True)
     hide_console = parse_bool_env("STT_HIDE_CONSOLE", True)
     window_rules_enabled = parse_bool_env("STT_WINDOW_RULES", True)
+    configured_engine_dir = (args.engine_dir or os.environ.get("STT_ENGINE_DIR", "")).strip()
+    if configured_engine_dir.startswith("${"):
+        configured_engine_dir = ""
 
     supervisor = CapsWriterSupervisor(
         plugin_dir=plugin_dir,
         data_dir=data_dir,
-        configured_engine_dir=args.engine_dir,
+        configured_engine_dir=configured_engine_dir,
         autostart_engine=autostart_engine,
         hide_console=hide_console,
         window_rules_enabled=window_rules_enabled,

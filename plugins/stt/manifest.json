@@ -11,7 +11,7 @@
   "accent": "#E8A849",
   "platforms": ["windows", "macos"],
   "default_enabled": true,
-  "default_autostart": false,
+  "default_autostart": true,
   "permissions": ["storage", "clipboard", "toast", "service_proxy", "open_path"],
   "entry": "ui/index.html",
   "service": {
@@ -22,9 +22,7 @@
         "--port",
         "16018",
         "--data-dir",
-        "${DATA_DIR}",
-        "--engine-dir",
-        "${SETTING:engine_dir}"
+        "${DATA_DIR}"
       ],
       "macos": [
         "python3",
@@ -32,9 +30,7 @@
         "--port",
         "16018",
         "--data-dir",
-        "${DATA_DIR}",
-        "--engine-dir",
-        "${SETTING:engine_dir}"
+        "${DATA_DIR}"
       ]
     },
     "cwd": ".",
@@ -43,6 +39,7 @@
     "auto_restart": false,
     "env": {
       "PYTHONIOENCODING": "utf-8",
+      "STT_ENGINE_DIR": "${SETTING:engine_dir}",
       "STT_AUTOSTART_ENGINE": "${SETTING:autostart_engine}",
       "STT_HIDE_CONSOLE": "${SETTING:hide_console}",
       "STT_WINDOW_RULES": "${SETTING:window_rules_enabled}"

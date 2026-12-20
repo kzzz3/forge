@@ -581,7 +581,7 @@ class CapsWriterSupervisor:
         if need_py_scan and (not found["server"] or not found["client"]):
             ps_cmd = (
                 "Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | "
-                "Select-Object ProcessId,WorkingSetSize,CommandLine | "
+                "Select-Object ProcessId,ParentProcessId,WorkingSetSize,CommandLine | "
                 "ConvertTo-Json -Compress"
             )
             try:
@@ -596,10 +596,13 @@ class CapsWriterSupervisor:
                 if raw:
                     data = json.loads(raw)
                     items = data if isinstance(data, list) else [data]
+                    unified_pids: Set[int] = set()
+                    spawn_children: List[Tuple[int, int, float]] = []
                     for item in items:
                         if not isinstance(item, dict):
                             continue
                         pid = int(item.get("ProcessId") or 0)
+                        ppid = int(item.get("ParentProcessId") or 0)
                         if not pid or pid == my_pid:
                             continue
                         cmd = str(item.get("CommandLine") or "").lower()
@@ -609,12 +612,20 @@ class CapsWriterSupervisor:
                         mem_mb = round(ws / (1024.0 * 1024.0), 1)
                         if "unified_stt.py" in cmd:
                             found["client"].setdefault(pid, mem_mb)
+                            unified_pids.add(pid)
                         elif "forge-stt-asr-worker" in cmd:
                             found["server"].setdefault(pid, mem_mb)
                         elif any(k in cmd for k in ("start_server.py", "core_server.py", "core.server.app")):
                             found["server"].setdefault(pid, mem_mb)
                         elif any(k in cmd for k in ("start_client.py", "core_client.py", "core.client.app")):
                             found["client"].setdefault(pid, mem_mb)
+                        elif "multiprocessing" in cmd or "spawn_main" in cmd:
+                            spawn_children.append((pid, ppid, mem_mb))
+                    # Attach multiprocessing spawn children (e.g. ASR Worker holding ~1.5 GB model) to server slot
+                    for pid, ppid, mem_mb in spawn_children:
+                        if ppid in unified_pids or ppid in found["server"]:
+                            found["server"].setdefault(pid, mem_mb)
+                            unified_pids.add(pid)
             except Exception:
                 pass
 
@@ -1243,6 +1254,8 @@ class CapsWriterSupervisor:
         time_part = ts[11:19] if len(ts) >= 19 else ""
         raw_text = str(payload.get("raw_text") or "")[:4000]
         final_text = str(payload.get("final_text") or payload.get("text") or raw_text)[:4000]
+        if not raw_text.strip() and not final_text.strip():
+            return 200, {"ok": True, "ignored": "empty"}
         window_app = str(payload.get("window_app") or "").strip()[:120]
         window_title = str(payload.get("window_title") or "").strip()[:240]
         hw_raw = payload.get("hotword_matches")

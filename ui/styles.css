@@ -1024,8 +1024,8 @@ code {
 /* ---------- Modular Plugin Switchboard Grid ---------- */
 .plugin-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
 }
 
 .plugin-card {
@@ -1176,56 +1176,91 @@ code {
 
 .card-perms {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 4px;
+  overflow: hidden;
 }
 .perm-chip {
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--ink-muted);
   background: rgba(242, 239, 233, 0.035);
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
-  padding: 1px 6px;
+  padding: 1.5px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.perm-chip.perm-more {
+  color: var(--ink-dim);
+  background: rgba(242, 239, 233, 0.06);
+  cursor: help;
 }
 .source-chip {
-  font-size: 9.5px;
-  padding: 1px 6px;
+  font-size: 9px;
+  padding: 1.5px 6px;
   border-radius: 4px;
   border: 1px solid rgba(232, 168, 73, 0.26);
   color: var(--amber);
   background: rgba(232, 168, 73, 0.08);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .service-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 9px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 11px;
   border-radius: var(--radius-sm);
   background: var(--bg-inset);
   border: 1px solid var(--border-subtle);
   font-size: 10.5px;
   color: var(--ink-dim);
-  overflow: hidden;
-  white-space: nowrap;
+  min-width: 0;
 }
 .service-strip.is-running {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 10px;
   border-color: rgba(85, 214, 190, 0.22);
+}
+.service-strip .svc-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.service-strip .svc-label {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+.service-strip .svc-val {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.service-strip .svc-val.is-accent {
+  color: var(--cyan);
 }
 .service-strip.is-error {
   border-color: rgba(232, 111, 81, 0.34);
   color: var(--coral);
 }
-.service-strip .svc-kv strong {
-  color: var(--ink);
-  font-weight: 500;
-}
-.service-strip .svc-sep {
-  color: var(--ink-ghost);
-}
 .service-strip .svc-err-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
+  line-height: 1.4;
+}
+@media (max-width: 1080px) {
+  .service-strip.is-running {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .card-footer {
@@ -2325,7 +2360,7 @@ code {
     border-bottom: 1px solid var(--border-subtle);
   }
   .plugin-grid {
-    grid-template-columns: repeat(auto-fill, minmax(276px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   }
   .settings-grid {
     grid-template-columns: 1fr;

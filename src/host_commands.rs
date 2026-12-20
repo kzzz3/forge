@@ -60,6 +60,14 @@ pub fn list_plugins(state: State<'_, AppState>) -> Vec<PluginView> {
 }
 
 #[tauri::command]
+pub fn rescan_plugins(app: AppHandle, state: State<'_, AppState>) -> Vec<PluginView> {
+    state.manager.reload_registry();
+    rebuild_tray_menu(&app);
+    let _ = app.emit("forge://plugins-changed", json!({}));
+    state.manager.list_plugins()
+}
+
+#[tauri::command]
 pub async fn set_plugin_enabled(
     app: AppHandle,
     state: State<'_, AppState>,

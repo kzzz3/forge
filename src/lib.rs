@@ -259,6 +259,7 @@ pub fn run() {
             host_commands::get_config,
             host_commands::save_config,
             host_commands::list_plugins,
+            host_commands::rescan_plugins,
             host_commands::set_plugin_enabled,
             host_commands::set_plugin_autostart,
             host_commands::set_plugin_settings,

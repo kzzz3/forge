@@ -1000,9 +1000,10 @@
     }
   }
 
-  async function refreshPlugins(silent) {
+  async function refreshPlugins(silent, rescan) {
     try {
-      const list = await invoke('list_plugins');
+      const cmd = rescan && !IS_PREVIEW ? 'rescan_plugins' : 'list_plugins';
+      const list = await invoke(cmd);
       const next = (Array.isArray(list) ? list : [])
         .map(normalizePlugin)
         .filter(Boolean);
@@ -1195,12 +1196,10 @@
           if (p.status === 'running') {
             serviceBar =
               '<div class="service-strip is-running mono tabular">' +
-              '<span class="svc-kv">PID <strong>' + esc(p.pid ?? '—') + '</strong></span>' +
-              '<span class="svc-sep">·</span>' +
-              '<span class="svc-kv">RAM <strong>' + esc(formatMem(p.memory_mb)) + '</strong></span>' +
-              '<span class="svc-sep">·</span>' +
-              '<span class="svc-kv">UP <strong>' + esc(formatUptime(p.uptime_s)) + '</strong></span>' +
-              (p.port ? '<span class="svc-sep">·</span><span class="svc-kv">:' + esc(p.port) + '</span>' : '') +
+              '<div class="svc-cell"><span class="svc-label">PID</span><span class="svc-val">' + esc(p.pid ?? '—') + '</span></div>' +
+              '<div class="svc-cell"><span class="svc-label">RAM</span><span class="svc-val">' + esc(formatMem(p.memory_mb)) + '</span></div>' +
+              '<div class="svc-cell"><span class="svc-label">UPTIME</span><span class="svc-val">' + esc(formatUptime(p.uptime_s)) + '</span></div>' +
+              '<div class="svc-cell"><span class="svc-label">PORT</span><span class="svc-val is-accent">' + (p.port ? ':' + esc(p.port) : '—') + '</span></div>' +
               '</div>';
           } else if (p.status === 'error' || p.status === 'crashed') {
             serviceBar =
@@ -1217,11 +1216,13 @@
           }
         }
 
-        const perms = p.permissions.slice(0, 4).map(
+        const maxShow = p.source === 'user' ? 2 : 3;
+        const perms = p.permissions.slice(0, maxShow).map(
           (pm) => '<span class="perm-chip mono">' + esc(pm) + '</span>'
         );
-        if (p.permissions.length > 4) {
-          perms.push('<span class="perm-chip mono">+' + (p.permissions.length - 4) + '</span>');
+        if (p.permissions.length > maxShow) {
+          const rest = p.permissions.slice(maxShow).join(', ');
+          perms.push('<span class="perm-chip perm-more mono" title="更多权限：' + esc(rest) + '">+' + (p.permissions.length - maxShow) + '</span>');
         }
         if (p.source === 'user') {
           perms.unshift('<span class="source-chip mono">USER</span>');
@@ -1263,8 +1264,8 @@
           '</span>' +
           '</div>' +
           '</div>' +
-          '<p class="card-desc">' + esc(p.description || '模块化 FORGE 插件。') + '</p>' +
-          (perms.length ? '<div class="card-perms">' + perms.join('') + '</div>' : '') +
+          '<p class="card-desc" title="' + esc(p.description || '') + '">' + esc(p.description || '模块化 FORGE 插件。') + '</p>' +
+          (perms.length ? '<div class="card-perms" title="' + esc(p.permissions.join(', ')) + '">' + perms.join('') + '</div>' : '') +
           serviceBar +
           '</div>' +
           '<div class="card-footer">' +
@@ -2071,7 +2072,7 @@
 
     // Actions
     add('操作 ACTIONS', 'plus', '#E8A849', '安装插件', '文件夹或 .zip', 'CMD', () => openInstallModal(), 'install add import');
-    add('操作 ACTIONS', 'refresh', '#55D6BE', '刷新插件状态', 'Refresh', 'CMD', () => refreshPlugins(false), 'reload sync');
+    add('操作 ACTIONS', 'refresh', '#55D6BE', '重新扫描插件与状态', 'Rescan & Refresh', 'CMD', () => refreshPlugins(false, true).then(() => toast('已重新扫描插件目录', 'cyan')), 'reload sync rescan');
 
     // Plugins
     state.plugins.forEach((p) => {
@@ -2303,7 +2304,7 @@
 
     // Dashboard header buttons
     $('btn-dash-refresh').addEventListener('click', () => {
-      refreshPlugins(false).then(() => toast('状态已刷新', 'cyan'));
+      refreshPlugins(false, true).then(() => toast('已重新扫描插件与状态', 'cyan'));
     });
     $('btn-dash-install').addEventListener('click', () => openInstallModal());
 

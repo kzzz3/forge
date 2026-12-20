@@ -310,27 +310,34 @@
     /* Hero control bar */
     .hero {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
       margin-bottom: 14px;
     }
-    .hero-left { min-width: 240px; flex: 1; }
-    .hero-title { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
-    .hero-desc { font-size: 12px; color: var(--ink-dim); margin-top: 3px; }
+    .hero-left { min-width: 0; }
+    .hero-title { font-size: 16px; font-weight: 600; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+    .hero-desc { font-size: 12px; color: var(--ink-dim); margin-top: 4px; }
     .btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     /* Info rows */
     .kv-list {
       display: grid;
-      grid-template-columns: 150px 1fr;
+      grid-template-columns: 124px minmax(0, 1fr);
       gap: 8px 14px;
       font-size: 12px;
       align-items: center;
     }
-    .kv-key { color: var(--ink-muted); font-size: 11px; letter-spacing: 0.03em; }
-    .kv-val { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink); word-break: break-all; }
+    .kv-key { color: var(--ink-muted); font-size: 11px; letter-spacing: 0.03em; white-space: nowrap; }
+    .kv-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+    }
 
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .chip {
@@ -545,11 +552,15 @@
     }
     .rule-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+      margin-top: 10px;
     }
-    @media (max-width: 780px) { .rule-grid { grid-template-columns: 1fr; } }
+    .rule-grid > div:first-child,
+    .rule-grid > div:last-child {
+      grid-column: span 1;
+    }
+    @media (max-width: 760px) { .rule-grid { grid-template-columns: 1fr; } }
     .field-label { font-size: 10.5px; color: var(--ink-muted); margin-bottom: 3px; display: block; }
 
     .switch {
@@ -863,7 +874,7 @@
 
         <div class="quick-bar">
           <input id="qfWrong" class="input mono" placeholder="Wrong phrase / 错误识别 (e.g. Cap Writers)" />
-          <span class="quick-arrow">-&gt;</span>
+          <span class="quick-arrow">→</span>
           <input id="qfRight" class="input mono" placeholder="Correct term / 正确写法 (e.g. CapsWriter)" />
           <select id="qfFile" class="select">
             <option value="hot-rule.txt">hot-rule.txt</option>
@@ -875,7 +886,7 @@
 
         <div class="card" style="padding:12px;">
           <div class="card-label" style="margin-bottom:8px;">
-            <span id="hwPathLabel">hot.txt</span>
+            <span id="hwPathLabel" style="text-transform:none;letter-spacing:0.02em;font-family:var(--font-mono);color:var(--ink-dim);">hot.txt</span>
             <span id="hwStats" style="font-family:var(--font-mono);">0 lines · 0 active</span>
           </div>
           <textarea id="hwEditor" class="textarea mono editor" spellcheck="false" placeholder="One entry per line. Lines starting with # are comments."></textarea>
@@ -1252,7 +1263,9 @@
         }).join("");
 
         $("kvEngineDir").textContent = st.engine_dir || "--";
+        $("kvEngineDir").title = st.engine_dir || "";
         $("kvWeightsDir").textContent = mi.models_dir || "--";
+        $("kvWeightsDir").title = mi.models_dir || "";
         $("kvMode").textContent = mode + (st.engine_source_mode ? (" (" + st.engine_source_mode + ")") : (st.is_forked ? " (forked source)" : " (external)"));
         $("kvHideConsole").textContent = st.hide_console ? "ON (no console window)" : "OFF";
         $("kvWindowRules").textContent = st.window_rules_enabled ? "ENABLED" : "DISABLED";
@@ -1404,8 +1417,9 @@
 
       function renderHistory() {
         const q = ($("historySearch").value || "").trim().toLowerCase();
+        const nonEmpty = state.history.filter((it) => String(it.text || it.final_text || it.raw_text || "").trim().length > 0);
         const filtered = q
-          ? state.history.filter((it) =>
+          ? nonEmpty.filter((it) =>
               (it.text || "").toLowerCase().includes(q) ||
               (it.raw_text || "").toLowerCase().includes(q) ||
               (it.final_text || "").toLowerCase().includes(q) ||
@@ -1414,7 +1428,7 @@
               (it.timestamp || "").toLowerCase().includes(q) ||
               (it.file || "").toLowerCase().includes(q)
             )
-          : state.history;
+          : nonEmpty;
         $("historyCount").textContent = filtered.length + " entries";
 
         if (!filtered.length) {
